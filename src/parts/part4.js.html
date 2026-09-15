@@ -1,0 +1,318 @@
+/* ============================================================================
+   INSTALLER GUIDE (content compiled from TEC-SD-00179-1.01)
+   ========================================================================== */
+function termBlock(n){ return `<g>${Array.from({length:n}).map((_,i)=>`
+   <circle cx="${14+i*22}" cy="10" r="5.5" fill="#d9f2dd" stroke="#1d6f2c" stroke-width="1.4"/>
+   <line x1="${10+i*22}" y1="10" x2="${18+i*22}" y2="10" stroke="#1d6f2c" stroke-width="1.6"/>`).join('')}</g>`; }
+function wireSvg(){ /* small helper for labelled wires */ }
+function renderInstaller(){
+  const tools=[['Battery drill','Cable installation'],['Auger pieces','Cable installation'],['Multi-Tool / Drywall Saw','Device fit-off apertures'],['Spirit Level','Device fit-off'],['Screwdriver Set','Philips screws included w/ faceplates'],['Terminal Screwdriver Set','Small ≤ 2.1 mm for Local Indicator'],['Side Cutters','Cable installation & termination'],['Cable & Wire Strippers','Cable installation & termination'],['Label Maker','Device identification'],['Velcro / Cable Ties','Cable management'],['Catenary Wire & Fixings','Cable management'],['Flush Boxes / C-Clips','Device fit-off']];
+  const sched=[
+    ['Button & Light','CP-00','0','Male AC WC','1','',''],
+    ['Button & Light','CP-01','1','Female AC WC','1','',''],
+    ['Button & Light','CP-02','2','Bathroom – Entrance','2','Steam area; gasket',''],
+    ['Button & Light','CP-03','3','Therapy 2','2','Steam area; gasket',''],
+    ['System Indicator','ILS-01','n/a','Staff Room','1','Middle volume',''],
+    ['Auxiliary','AUX-01','n/a','Bathroom – Shower','CP-03','High saturation; waterproof button',''],
+  ];
+  const trouble=[
+    ['ASSIST Button won’t power up','Check terminations · check for short-circuits · ensure controller port is not overloaded'],
+    ['Button flashing red-green and beeping','Duplicate address. Use the dial + High/Low switch to set an unoccupied address'],
+    ['Local Indicator not illuminating','Check terminations · check for short-circuits'],
+    ['Local Indicator wrong colour','Re-terminate at the Local Indicator — use the correct colour terminal (Red / Yellow / Green)'],
+    ['System Indicator not responding','Check terminations & shorts at the indicator and related button; confirm unique button address'],
+    ['System Indicator won’t reset','A button was disconnected while active. Power-cycle the controller ~10 s to clear stuck alerts'],
+    ['System Indicator flashing red-yellow','Short between bus and power (12 V/GND). Check terminations at all bus devices'],
+    ['Controller Fault LED on','Bus port overloaded or short-circuited. Split devices across both ports'],
+  ];
+  $('#installer-root').innerHTML=`
+  <div class="grid g2" style="align-items:stretch;margin-top:2px">
+   <div class="card" style="padding:20px">
+     <h3>📍 Mounting &amp; placement</h3>
+     <div class='render-strip'><span>${svgButton({w:34})}Button</span><span>${svgLocalIndicator({w:34,lit:'yellow'})}Local Indicator</span><span>${svgSystemIndicator({w:66,lit:'red'})}System Indicator</span><span>${svgControllerSide({w:96})}Controller</span></div>
+     <div style="font-size:13.5px;color:var(--slate)">
+      <p><b>Controller —</b> serviceable location with GPO access; central placement shortens cable runs. Label the adapter “do not switch off”. Optional UPS feed for backup. Fix to drywall with plugs or secure on a shelf (it’s light and gets knocked).</p>
+      <p><b>Buttons —</b> accessible & prominent; typically <b>1200–1500 mm AFFL</b> for help/warning use. Keep clear of trolleys and joinery; line up with light switches for neatness.</p>
+      <p><b>Local Indicators —</b> corridors / above door frames so the source is obvious from common routes. Wired <b>directly to the Button</b>, never daisy-chained on the bus.</p>
+      <p><b>System Indicators —</b> staffed, visible areas: reception, staff room, offices, consult rooms. Confirm volume with the customer <i>before</i> fixing in place.</p>
+     </div>
+   </div>
+   <div class="card" style="padding:20px">
+     <h3>🧵 Cabling rules</h3>
+     <ul style="font-size:13.5px;color:var(--slate);margin-left:18px">
+       <li><b>4-core 0.44 mm²</b> or equivalent for all bus cabling</li>
+       <li><b>Tree topology:</b> daisy-chain loop-in/loop-out, or branch at junctions — every junction must stay accessible to servicepeople</li>
+       <li>Backbone <b>≤ 100 m</b> total per bus (longer runs possible with heavier cable — confirm)</li>
+       <li><b>Max 11 devices per port</b> (Buttons-with-Indicator and System Indicators combined); keep to <b>10+10</b> at full 20-device load</li>
+       <li>Local Indicator &amp; auxiliary wiring <b>downlinks from the Button</b>, off-bus</li>
+       <li>Multiple buttons may share one Local Indicator only if set to the <b>same priority</b> — each still needs its own address</li>
+       <li>Maintain a wiring convention — industry-standard colours for V+ / V−</li>
+     </ul>
+     <div class="note" style="margin-bottom:0">💡 Junction boxes can preserve overall cable length — branch instead of long single runs.</div>
+   </div>
+  </div>
+
+  <div class="grid g2" style="align-items:stretch;margin-top:16px">
+   <div class="wire-demo">
+    <h3>🔌 Bus wiring (3-position terminal)</h3>
+    <svg viewBox="0 0 460 168">
+      <text x="78" y="16" font-size="10.5" fill="#9fd4ee" text-anchor="middle" font-weight="700">CONTROLLER BUS PORT</text>
+      <text x="238" y="16" font-size="11" fill="#9fd4ee" text-anchor="middle" font-weight="700">BUS IN</text>
+      <text x="400" y="16" font-size="10.5" fill="#9fd4ee" text-anchor="middle" font-weight="700">BUS OUT (LOOP)</text>
+      <g font-size="9.5" font-weight="700" text-anchor="middle">
+        <text x="46"  y="32" fill="#f66">+</text><text x="68"  y="32" fill="#e8eef2">D</text><text x="90"  y="32" fill="#35c3f0">−</text>
+        <text x="214" y="32" fill="#f66">+</text><text x="236" y="32" fill="#e8eef2">D</text><text x="258" y="32" fill="#35c3f0">−</text>
+        <text x="382" y="32" fill="#f66">+</text><text x="404" y="32" fill="#e8eef2">D</text><text x="426" y="32" fill="#35c3f0">−</text>
+      </g>
+      <g transform="translate(32,44)"><rect width="76" height="22" rx="3" fill="#2e9e3f"/>${termBlock(3).replace('transform="","')}</g>
+      <g transform="translate(200,44)"><rect width="76" height="22" rx="3" fill="#2e9e3f"/>${termBlock(3)}</g>
+      <g transform="translate(368,44)"><rect width="76" height="22" rx="3" fill="#2e9e3f"/>${termBlock(3)}</g>
+      <path d="M46 66 C 46 104, 214 104, 214 66" stroke="#f66" stroke-width="3" fill="none"/>
+      <path d="M68 66 C 68 112, 236 112, 236 66" stroke="#e8eef2" stroke-width="3" fill="none"/>
+      <path d="M90 66 C 90 118, 258 118, 258 66" stroke="#35c3f0" stroke-width="3" fill="none"/>
+      <path d="M214 66 C 214 104, 382 104, 382 66" stroke="#f66" stroke-width="3" fill="none" opacity=".85"/>
+      <path d="M236 66 C 236 112, 404 112, 404 66" stroke="#e8eef2" stroke-width="3" fill="none" opacity=".85"/>
+      <path d="M258 66 C 258 118, 426 118, 426 66" stroke="#35c3f0" stroke-width="3" fill="none" opacity=".85"/>
+      <rect x="296" y="76" width="52" height="20" rx="6" fill="#e8eef2" opacity=".92"/><text x="322" y="90" font-size="8.5" fill="#31536d" text-anchor="middle" font-weight="700">BUTTON</text>
+      <text x="230" y="136" font-size="10.5" fill="#cfe9fb" text-anchor="middle">Every bus device: IN → OUT — one continuous chain back to a controller port.</text>
+      <text x="230" y="152" font-size="10" fill="#7fa5bd" text-anchor="middle"><tspan fill="#f66">+</tspan> (12 V) · <tspan fill="#e8eef2">D</tspan> (data) · <tspan fill="#35c3f0">−</tspan> (0 V) — keep one colour convention site-wide</text>
+    </svg>
+   </div>
+   <div class="wire-demo">
+    <h3>💡 Local Indicator wiring (colour-selected)</h3>
+    <svg viewBox="0 0 460 168">
+      <text x="87" y="16" font-size="11" fill="#9fd4ee" text-anchor="middle" font-weight="700">BUTTON · LI CONN (2)</text>
+      <text x="349" y="16" font-size="11" fill="#9fd4ee" text-anchor="middle" font-weight="700">LOCAL INDICATOR (4-POS · USE 2)</text>
+      <g font-size="9.5" font-weight="700" text-anchor="middle">
+        <text x="72" y="32" fill="#35c3f0">−</text><text x="100" y="32" fill="#ffd34d" font-size="8.5">R·G·Y</text>
+        <text x="314" y="32" fill="#e8eef2">−</text><text x="336" y="32" fill="#f66">R</text><text x="358" y="32" fill="#37e07e">G</text><text x="380" y="32" fill="#ffd34d">Y</text>
+      </g>
+      <g transform="translate(60,44)"><rect width="54" height="22" rx="3" fill="#2e9e3f"/>${termBlock(2)}</g>
+      <g transform="translate(300,44)"><rect width="98" height="22" rx="3" fill="#2e9e3f"/>${termBlock(4)}</g>
+      <path d="M74 66 C 74 106, 314 106, 314 66" stroke="#35c3f0" stroke-width="3" fill="none"/>
+      <path d="M96 66 C 96 116, 380 116, 380 66" stroke="#ffd34d" stroke-width="3" fill="none"/>
+      <rect x="150" y="86" width="140" height="20" rx="6" fill="#0b2f4d" stroke="#3c6f95"/><text x="220" y="100" font-size="9" fill="#cfe9fb" text-anchor="middle">matches the priority switch</text>
+      <text x="230" y="136" font-size="10.5" fill="#cfe9fb" text-anchor="middle">− plus the ONE colour wire matching the button’s priority switch.</text>
+      <text x="230" y="152" font-size="10" fill="#7fa5bd" text-anchor="middle">Red / Green / Yellow at the light decide which alert colour lights up.</text>
+    </svg>
+    <p class="cap">Local Indicators respond to one priority only — a mismatched wire = wrong colour (Troubleshooting #4). Indicator connector: small screwdriver ≤ 2.1 mm.</p>
+   </div>
+  </div>
+
+  <div class="grid g2" style="align-items:stretch;margin-top:16px">
+   <div class="card" style="padding:20px">
+     <h3>⚙️ Button configuration (rear)</h3>
+     <ol style="font-size:13.5px;color:var(--slate);margin-left:20px;line-height:2">
+       <li><b>Address dial</b> — sets 0–9</li>
+       <li><b>Address Low/High switch</b> — High adds +10 (so 0–19)</li>
+       <li><b>Bus input</b> → 3-position terminal</li>
+       <li><b>Bus output</b> → loop to next device</li>
+       <li><b>Local Indicator connection</b> — 2-position</li>
+       <li><b>Priority switch</b> — Green / Yellow / Red</li>
+       <li><b>Auxiliary input</b> — dry contact, switches ground, N/O</li>
+     </ol>
+     <div class="note">🏷️ Prepare a schedule <b>before</b> installing; print adhesive labels under faceplates for future service. Duplicate addresses flash + beep instantly.</div>
+   </div>
+   <div class="card" style="padding:20px">
+     <h3>🔔 System Indicator configuration</h3>
+     <ul style="font-size:13.5px;color:var(--slate);margin-left:20px;line-height:2">
+       <li><b>Volume pot</b> on rear — 2.1 mm slot screwdriver; clockwise = louder</li>
+       <li>Minimum setting is <b>very quiet — not silent</b></li>
+       <li>Speakers pre-wired on supply</li>
+       <li>~80 dB at 1 ft max — check with the customer before fixing</li>
+     </ul>
+     <h3 style="margin-top:14px">🚦 Controller LEDs</h3>
+     <table><tr><th>LED</th><th>Meaning</th></tr>
+      <tr><td><b style="color:#1e9e50">Power</b></td><td>Green = powered</td></tr>
+      <tr><td><b style="color:#1e9e50">Status</b></td><td>Flashing green = bus comms established</td></tr>
+      <tr><td><b style="color:#e12e2e">Fault</b></td><td>Red = bus port overloaded</td></tr></table>
+   </div>
+  </div>
+
+  <div class="card" style="padding:20px;margin-top:16px">
+    <h3>🧰 Tools &amp; sundries checklist <span style="font-weight:400;font-size:12px;color:var(--steel)">— tap to tick off; just for the visit</span></h3>
+    <div class="grid g4" id="tools" style="margin-top:10px">${tools.map(([t,c])=>`<label class="chk"><input type="checkbox"><span><b>${t}</b> <span style="color:var(--mist)">· ${c}</span></span></label>`).join('')}</div>
+  </div>
+
+  <div class="card" style="padding:20px;margin-top:16px">
+    <h3>🧾 Example device schedule</h3>
+    <p style="font-size:13px;color:var(--slate);margin-bottom:10px">Every installation needs one. Your <b>Project Report</b> tab generates one automatically — this is the manual’s worked example for a small wellness clinic:</p>
+    <div class="tbl tbl-scroll"><table>
+      <tr><th>Device ID</th><th>Address</th><th>Location</th><th>Port</th><th>Notes</th><th>Test</th></tr>
+      ${sched.map(r=>`<tr><td><b>${r[0]}</b> · ${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>□</td></tr>`).join('')}
+      <tr><td colspan="6" style="font-size:12px;color:var(--steel)">Auxiliaries are scheduled against the Button they wire to (e.g. AUX-01 → CP-03), not the bus.</td></tr>
+    </table></div>
+  </div>
+
+  <div class="grid g2" style="align-items:stretch;margin-top:16px">
+   <div class="card" style="padding:20px">
+     <h3>🩺 Troubleshooting quick table</h3>
+     <div style="font-size:13.2px;color:var(--slate)">
+     ${trouble.map(([t,c],i)=>`<details><summary>${i+1}. ${t}</summary><div class="bd">${c}</div></details>`).join('')}
+     </div>
+   </div>
+   <div class="col2">
+    <div class="card" style="padding:20px">
+     <h3>✅ Compatible products</h3>
+     <div class="tbl"><table>
+       <tr><th>Code</th><th>Description</th></tr>
+       <tr><td>C3-CPCL-SOCKET</td><td>CareCall Socket Plate, pull-out alarm configurable</td></tr>
+       <tr><td>C3-CPCL-PULL-G/R</td><td>CareCall Universal Pull Cord, green or red</td></tr>
+       <tr><td>C4-CPCL-PB-WA</td><td>CareCall4 Wet-Environment Button</td></tr>
+       <tr><td>PLA20753</td><td>Clipsal 2000 Gasket (wet/steam areas)</td></tr>
+     </table></div>
+     <p style="font-size:12px;color:var(--steel);margin-top:8px">Aux inputs are Normally Open; combine with relays for normally-closed circuits. When unsure, contact Miracle Electronics support.</p>
+    </div>
+    <div class="card" style="padding:20px">
+     <h3>📐 Full technical specifications</h3>
+     <div class="tbl"><table>
+      <tr><th>Parameter</th><th>Controller AS-CB-1</th><th>Button AS-CP-1</th><th>System Ind. AS-ILS-1</th></tr>
+      <tr><td>Power</td><td>8–14 VDC input · 12 VDC 2 A out/channel</td><td>12 VDC nominal</td><td>12 VDC nominal</td></tr>
+      <tr><td>Consumption</td><td>15 mA idle</td><td>15 idle / 35 avg / 90 peak mA</td><td>20 idle / 120 peak mA</td></tr>
+      <tr><td>Size</td><td>146×68×40 mm</td><td>75×116×30 mm</td><td>147×116×42 mm</td></tr>
+      <tr><td>Weight</td><td>125 g</td><td>75 g</td><td>200 g</td></tr>
+      <tr><td>Key connectors</td><td>Barrel 5.5×2.1 · 2× bus 3-pos</td><td>Bus 3-pos · LI 2-pos · Aux 3-pos</td><td>Bus 4-pos (3 used)</td></tr>
+     </table></div>
+     <p style="font-size:12px;color:var(--steel);margin-top:8px">Local Indicator: 20 mA active · 75×116×30 mm · 50 g · 4-pos button connector (2 used). Mounting flange (controller): 133×44 mm, Ø4.8 mm.</p>
+    </div>
+   </div>
+  </div>`;
+  $$('#tools input').forEach(i=>i.onchange=()=>{ const done=$$('#tools input').filter(x=>x.checked).length;
+    toast(done===12?'🧰 Full kit checked — go get the job done':`${done}/12 tools ticked`); });
+}
+
+/* ============================================================================
+   PROJECT REPORT (BOM + schedule) — printable
+   ========================================================================== */
+function busMeters(){ const t=totals(); return {a:t.len[1],b:t.len[2],total:t.len[1]+t.len[2]}; }
+function bom(){
+  const t=totals(); const m=busMeters();
+  const liAllow=t.pairs*LI_ALLOWANCE;
+  const cableBus=Math.ceil(m.total*1.1);
+  return {
+    rows:[
+      ['AS-CB-1','ASSIST System Controller',1,'12 VDC 2 A/channel · 2 bus ports'],
+      ['AS-CP-1','ASSIST Button + Local Indicator (packed set)',t.pairs,'Addressable 0–19 · 3-priority switch'],
+      ...(t.solo?[['AS-CP-1·NI','ASSIST Button — local indicator not fitted',t.solo,'Specify at order time · no door light drop needed']]:[]),
+      ['AS-ILS-1','ASSIST System Indicator',t.sis,'~80 dB adjustable · dome + chimes'],
+      ['CABLE','4-core 0.44 mm² bus cable',`${cableBus} m`,`Bus runs ${m.a}+${m.b} m incl. 10% spare (est.)`],
+      ['CABLE-2','Local Indicator drop allowance',`${liAllow} m`,`${LI_ALLOWANCE} m × ${t.pairs} paired buttons (${t.solo} buttons without a light)`],
+    ],
+  };
+}
+function schedRows(){
+  const rows=[]; let siN=0;
+  for(const p of [1,2]) portDevs(p).forEach((d,i)=>{
+    rows.push({ id: d.type==='btn'? btnId(d) : 'ILS-'+pad2(++siN), dev:d.type==='btn'? (d.li!==false?'Button & Light':'Button alone') :'System Indicator',
+      addr: d.type==='btn'? d.addr : 'n/a', loc:d.loc, port:p, order:i+1,
+      prio: d.type==='btn'? PRIO[d.prio].name : 'follows highest',
+      aux: d.type==='btn'? (AUX_RPT[d.aux]||'—') : '—', seg:d.seg, notes: d.type==='btn'? (d.notes||'') : (['Quiet','Middle','Loud'][d.vol??1]+' volume'+(d.notes?' · '+d.notes:'')) });
+  });
+  return rows;
+}
+function diagramForReport(){
+  if(!state.devices.length) return '<p style="font-size:13px;color:var(--steel)">No devices yet — the wiring diagram will appear here on its own page in print/PDF.</p>';
+  // render the live diagram at 1.62x: labels, chips and pills scale together so nothing collides on paper
+  let str=diagramSVG(1.62).replace(' id="dia"','').replace(/ width="[\d.]+" height="[\d.]+"/,'');
+  str=str.replace('<svg ','<svg preserveAspectRatio="xMidYMid meet" ');
+  return `<div class="rd-cap-print">Annex A · Wiring diagram — schematic as designed · labels enlarged for A4 landscape</div>${str}`;
+}
+function buildReport(){
+  const t=totals(); const iss=validate(); const b=bom(); const rows=schedRows(); const dia=diagramForReport();
+  $('#report-root').innerHTML=`
+   <img class="rep-logo" src="${MIRACLE_LOGO}" alt="Miracle Electronics">
+   <div style="display:flex;align-items:center;gap:14px;border-bottom:3px solid var(--teal);padding-bottom:14px">
+     <div style="flex:1"><h2 style="margin:0;font-size:22px;border:0;padding:0">ASSIST Notification System — Project Design Report</h2>
+     <div class="meta"><span><b>${esc(state.name)}</b></span><span>Generated ${new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'})}</span><span>Prepared with ASSIST Explorer</span></div></div>
+   </div>
+   <h2>1 · System summary</h2>
+   <p style="font-size:13.5px;color:var(--slate)">
+     ${t.pairs} × Button + Local Indicator${t.solo?` · ${t.solo} × Button alone`:''} · ${t.sis} × System Indicator · 1 × Controller (AS-CB-1).
+     Bus 1: ${t.len[1]} m / ${portDevs(1).length} devices · Bus 2: ${t.len[2]} m / ${portDevs(2).length} devices.
+     Worst-case per-channel draw: ${t.peak[1]} mA / ${t.peak[2]} mA (2 A limit).
+     Cable: 4-core 0.44 mm², tree topology, 12 VDC.</p>
+   <h2 class="brk">2 · Bill of materials</h2>
+   <table><tr><th>Code</th><th>Description</th><th class="qtyc">Qty</th><th>Notes</th></tr>
+   ${b.rows.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td class="qtyc">${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</table>
+   <h2 class="brk">3 · Device schedule</h2>
+   <div class="tbl-scroll"><table>
+   <tr><th>Device ID</th><th>Type</th><th>Addr</th><th>Location</th><th>Port</th><th>Priority</th><th>Aux</th><th>Seg. (m)</th><th>Notes</th><th>Test</th></tr>
+   ${rows.map(r=>`<tr><td><b>${r.id}</b></td><td>${r.dev}</td><td>${r.addr}</td><td>${esc(r.loc)}</td><td>${r.port}</td><td>${r.dev.startsWith('Button')? r.prio.split(' —')[0]:'—'}</td><td>${r.aux}</td><td>${r.seg}</td><td>${esc(r.notes)}</td><td>□</td></tr>`).join('')||'<tr><td colspan="10">No devices yet.</td></tr>'}
+   </table></div>
+   <h2 class="brk">4 · Rule-check status</h2>
+   ${iss.length? `<ul style="font-size:13px;color:var(--slate);margin-left:18px">${iss.map(i=>`<li><b>[${i.sev.toUpperCase()}]</b> ${i.msg}</li>`).join('')}</ul>`:'<p style="font-size:13px">No checks ran.</p>'}
+   <h2 class="brk">5 · Assumptions &amp; disclaimers</h2>
+   <ul class="small" style="font-size:12px;color:var(--steel);margin-left:18px">
+    <li>Local-indicator drop allowance of ${LI_ALLOWANCE} m per paired button is a planning assumption, not from manufacturer documentation; buttons ordered without a light need no drop.</li>
+    <li>Cable quantities include 10% spare on bus runs; verify by measuring the building.</li>
+    <li>Device limits follow the Installer Manual (11 per port max, 10+10 recommended at full load) and product page (20 devices + 2 System Indicators per controller).</li>
+    <li>This report is generated by ASSIST Explorer — an official, indicative pre-planning tool built on the published ASSIST documentation (v1.01). Confirm all details against current Miracle Electronics documentation and support before quoting or installing.</li>
+   </ul>
+   <div class="sign"><div>Prepared by / date</div><div>Reviewed &amp; accepted / date</div></div>
+   <div class="rep-annex">
+     <h2>Annex A · Wiring diagram</h2>
+     <div class="rep-diagram">${dia}</div>
+   </div>`;
+}
+function download(name, text, type){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function reportCSV(){
+  const rows=[['Device ID','Type','Address','Location','Port','Priority','Auxiliary','Segment m','Notes','Test'],
+    ...schedRows().map(r=>[r.id,r.dev,r.addr,r.loc,r.port,r.prio,r.aux,r.seg,r.notes,''])];
+  download('assist-device-schedule.csv', rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n'),'text/csv');
+  toast('CSV downloaded');
+}
+
+/* ============================================================================
+   APP SHELL — tabs, actions, init
+   ========================================================================== */
+let toastTimer=null;
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2600); }
+function switchView(v){
+  $$('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
+  $$('.view').forEach(s=>s.classList.remove('on','printing'));
+  const el=$('#view-'+v); el.classList.add('on');
+  if(v==='report') buildReport();
+  if(v==='builder') renderDiagram();
+  if(v!=='builder'&&simOn) stopSim();
+  try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){}
+}
+function init(){
+  EMPTY_HTML=$('#diagram-empty').outerHTML;
+  renderComponentCards(); renderFlow(); renderUseCases(); renderFAQ(); renderHeroArt(); renderInstaller();
+  if(!loadLS()){ state.devices=[]; state.uid=1; PRESETS.clinic().forEach(d=>addDevice(d.type,d)); }
+  renderDiagram(); renderTotals(); renderIssues();
+  $$('#tabs button').forEach(b=>b.onclick=()=>switchView(b.dataset.v));
+  $('#cta-build').onclick=()=>switchView('builder');
+  $('#cta-demo').onclick=()=>{ if(simOn) stopSim(); switchView('builder'); if(!state.devices.length) loadPreset('clinic'); startSim(); };
+  function closeSettings(){ if(pendingAdd!=null){ const dd=state.devices.find(x=>x.uid===pendingAdd); const lbl=dd?devLabel(dd):'device'; pendingAdd=null; delDevice(dd?dd.uid:-1); toast('Cancelled — '+lbl+' removed'); } selected=null; $('#settings').hidden=true; renderDiagram(); renderTotals(); renderIssues(); }
+  function addBtnWithCfg(li){ const d=addDevice('btn',{li}); pendingAdd=d.uid; openSettings(d.uid);
+    toast(li? 'Button + Local Indicator added — configure it below' : 'Button added — choose its settings below'); }
+  $('#add-btn').onclick=()=>addBtnWithCfg(false);
+  $('#add-btn-li').onclick=()=>addBtnWithCfg(true);
+  
+  $('#add-si').onclick=()=>{ addDevice('si'); toast('System Indicator added to the bus'); };
+  $('#set-ok').onclick=()=>{ selected=null; pendingAdd=null; $('#settings').hidden=true; renderDiagram(); toast('Device confirmed'); };
+  $('#set-close').onclick=closeSettings;
+  $('#set-bg').onclick=closeSettings;
+  $('#set-cancel').onclick=closeSettings;
+  $('#clr-all').onclick=()=>{ if(!state.devices.length) return; if(confirm('Remove all devices from this design?')){ stopSim(); state.devices=[]; state.uid=1; selected=null; $('#settings').hidden=true; afterChange(); } };
+  $('#sim-toggle').onclick=()=>{ simOn? stopSim(): startSim(); };
+  $('#sim-clear').onclick=()=>{ sim.calls.clear(); sim.cleaning.clear(); clearInterval(sim.toneTimer); sim.tonePrio=null; ensureLoop(); renderCalls(); };
+  $('#sim-mute').onclick=()=>{ sim.muted=!sim.muted; $('#sim-mute').textContent=sim.muted?'🔊 Unmute tones':'🔇 Mute tones'; };
+  $('#preset').onchange=e=>{ if(e.target.value){ loadPreset(e.target.value); e.target.selectedIndex=0; } };
+  $('#rep-print').onclick=()=>{ buildReport(); const v=$('#view-report'); v.classList.add('printing');
+    const restore=()=>v.classList.remove('printing');
+    setTimeout(restore,300); window.onafterprint=restore; window.print(); };
+  $('#brand-logo').src=MIRACLE_LOGO;
+  $('#rep-csv').onclick=reportCSV;
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !$('#settings').hidden){ closeSettings(); } });
+  window.addEventListener('resize',()=>{ if($('#view-builder').classList.contains('on')) renderDiagram(); });
+}
+document.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>

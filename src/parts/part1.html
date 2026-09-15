@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASSIST Explorer — Interactive Guide & System Builder · Miracle Electronics ASSIST Notification System</title>
+<meta name="description" content="An official, indicative interactive explorer for the ASSIST Notification System by Miracle Electronics: learn how it works, build and validate a system, and simulate live alerts.">
+<style>
+:root{
+  --navy:#003459; --navy-2:#062c47; --navy-3:#0a4a7c; --navy-deep:#03202f;
+  --blue:#2ea3f2; --blue-2:#0081b1; --teal:#38c5b5; --teal-d:#2da194;
+  --red:#e12e2e; --amber:#f2b01e; --green:#1e9e50;
+  --ink:#12242f; --slate:#4f4f4f; --steel:#5d7380; --mist:#adb5b7;
+  --line:#d9e2e8; --line-2:#e8eef2;
+  --paper:#f2f7f9; --card:#ffffff; --card-2:#f8fbfc;
+  --shadow:0 10px 30px -12px rgba(3,32,47,.22), 0 2px 8px -2px rgba(3,32,47,.08);
+  --shadow-sm:0 4px 14px -6px rgba(3,32,47,.18);
+  --r-lg:18px; --r-md:12px; --r-sm:8px;
+  --f: 'Roboto','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--f); color:var(--ink); background:var(--paper); line-height:1.55; -webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{line-height:1.2; color:var(--navy); font-weight:700; letter-spacing:-.01em}
+h2{font-size:clamp(22px,3vw,30px); margin-bottom:10px}
+h3{font-size:18px; margin-bottom:8px}
+p{margin-bottom:10px}
+a{color:var(--blue-2); text-decoration:none}
+a:hover{text-decoration:underline}
+button{font-family:inherit}
+.wrap{max-width:1200px; margin:0 auto; padding:0 20px}
+/* ---------- header ---------- */
+.topbar{position:sticky; top:0; z-index:60; background:linear-gradient(180deg,var(--navy) 0%, var(--navy-2) 100%); color:#fff; box-shadow:0 6px 24px -10px rgba(3,32,47,.55)}
+.topbar-in{max-width:1240px; margin:0 auto; padding:10px 20px; display:flex; align-items:center; gap:18px; flex-wrap:wrap}
+.brand{display:flex; align-items:center; gap:12px; margin-right:auto}
+.brand svg{display:block}
+.brand .logo{display:block; height:34px; width:auto; background:#fff; border-radius:9px; padding:5px 11px; box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.brand .logo:not([src]){display:none}
+.brand b{font-size:19px; letter-spacing:.02em; color:#fff; display:block; text-align:left}
+.brand small{display:block; font-size:11px; color:#9ec7e2; letter-spacing:.06em; text-transform:uppercase}
+.tabs{display:flex; gap:4px; flex-wrap:wrap}
+.tabs button{background:transparent; border:0; color:#cfe6f5; font-size:14px; font-weight:500; padding:9px 16px; border-radius:999px; cursor:pointer; transition:.18s}
+.tabs button:hover{background:rgba(255,255,255,.09); color:#fff}
+.tabs button.on{background:var(--teal); color:#04303a; font-weight:700; box-shadow:0 4px 14px -4px rgba(56,197,181,.6)}
+/* ---------- generic ---------- */
+.card{background:var(--card); border:1px solid var(--line-2); border-radius:var(--r-lg); box-shadow:var(--shadow-sm)}
+.sec{padding:56px 0 26px}
+.kicker{display:inline-flex; align-items:center; gap:8px; font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--teal-d); margin-bottom:8px}
+.kicker::before{content:""; width:22px; height:3px; border-radius:2px; background:linear-gradient(90deg,var(--teal),var(--blue))}
+.lede{font-size:17px; color:var(--slate); max-width:820px}
+.btn{display:inline-flex; align-items:center; gap:8px; border:0; cursor:pointer; font-size:14px; font-weight:700; border-radius:999px; padding:11px 20px; transition:.18s; text-decoration:none}
+.btn.primary{background:linear-gradient(135deg,var(--blue-2),var(--navy-3)); color:#fff; box-shadow:0 8px 20px -8px rgba(0,129,177,.55)}
+.btn.primary:hover{filter:brightness(1.12)}
+.btn.teal{background:linear-gradient(135deg,var(--teal),var(--teal-d)); color:#04303a}
+.btn.ghost{background:#fff; color:var(--navy); border:1.5px solid var(--line)}
+.btn.ghost:hover{border-color:var(--blue-2)}
+.btn.sm{padding:7px 13px; font-size:13px}
+.btn.danger{background:#fdecec; color:#b31f1f; border:1px solid #f6c9c9}
+.chip{display:inline-flex; align-items:center; gap:6px; background:var(--card-2); border:1px solid var(--line); color:var(--steel); border-radius:999px; padding:4px 11px; font-size:12px; font-weight:500}
+.badge{display:inline-flex; align-items:center; justify-content:center; border-radius:6px; padding:2px 8px; font-size:11px; font-weight:700; letter-spacing:.04em}
+.badge.navy{background:var(--navy); color:#fff}
+.badge.teal{background:#dff5f2; color:#0d6f63}
+.badge.red{background:var(--red); color:#fff}
+.badge.amber{background:var(--amber); color:#4a3500}
+.badge.green{background:var(--green); color:#fff}
+.grid{display:grid; gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.note{background:#eef7fb; border-left:4px solid var(--blue); border-radius:0 10px 10px 0; padding:12px 16px; font-size:14px; color:#1d4b6e; margin:10px 0}
+.warn{background:#fff7e6; border-left:4px solid var(--amber); color:#7a5900}
+/* ---------- hero ---------- */
+.hero{background:
+  radial-gradient(900px 420px at 85% -10%, rgba(46,163,242,.28), transparent 60%),
+  radial-gradient(700px 400px at -10% 110%, rgba(56,197,181,.22), transparent 55%),
+  linear-gradient(160deg,var(--navy-deep),var(--navy) 55%,var(--navy-3));
+  color:#eaf6ff; overflow:hidden; position:relative}
+.hero-in{display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:30px; align-items:center; padding:58px 0 46px}
+.hero h1{color:#fff; font-size:clamp(28px,4.6vw,44px); margin:14px 0}
+.hero h1 em{font-style:normal; background:linear-gradient(90deg,var(--teal),var(--blue)); -webkit-background-clip:text; background-clip:text; color:transparent}
+.hero p{color:#b9d9ee; font-size:16.5px; max-width:560px}
+.hero .tagline{display:inline-flex; align-items:center; gap:9px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18); padding:6px 14px; border-radius:999px; font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; color:#8fd8cd; font-weight:600}
+.hero-art{position:relative; min-height:330px}
+.hero-art svg{width:100%; height:auto; filter:drop-shadow(0 24px 40px rgba(0,0,0,.4))}
+.hero-cta{display:flex; gap:12px; flex-wrap:wrap; margin-top:22px}
+.hero-stats{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:34px 0 0; max-width:640px}
+.stat{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); border-radius:14px; padding:12px 14px; text-align:center}
+.stat b{display:block; font-size:22px; color:var(--teal); letter-spacing:.02em}
+.stat span{font-size:11.5px; color:#a7c9dd; text-transform:uppercase; letter-spacing:.06em}
+.disc{font-size:12px; color:#7fa5bd; margin-top:20px}
+/* ---------- component cards ---------- */
+.comp-card{padding:20px; display:flex; flex-direction:column; gap:12px; transition:.2s}
+.comp-card:hover{transform:translateY(-3px); box-shadow:var(--shadow)}
+.comp-art{background:linear-gradient(160deg,#eef6fa,#e2eff5); border-radius:12px; display:flex; justify-content:center; padding:16px 8px; border:1px solid var(--line-2)}
+.comp-art svg{height:150px; width:auto}
+.comp-card h3{display:flex; align-items:center; gap:10px}
+.comp-card .code{font-size:12px; color:var(--steel); font-weight:500}
+.spec-mini{margin-top:auto; display:grid; grid-template-columns:1fr 1fr; gap:6px 12px; font-size:12.5px; color:var(--slate)}
+.spec-mini b{color:var(--ink); font-weight:600}
+/* ---------- flow / how it works ---------- */
+.flow{display:grid; grid-template-columns:repeat(5,1fr); gap:12px; counter-reset:step}
+.step{position:relative; padding:18px 14px 14px; background:var(--card); border:1px solid var(--line-2); border-radius:14px; box-shadow:var(--shadow-sm)}
+.step::before{counter-increment:step; content:counter(step); position:absolute; top:-14px; left:14px; width:28px; height:28px; border-radius:50%; background:linear-gradient(135deg,var(--blue-2),var(--navy-3)); color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center; font-size:13px; box-shadow:0 4px 10px -2px rgba(0,129,177,.6)}
+.step h4{font-size:14px; margin:8px 0 4px; color:var(--navy)}
+.step p{font-size:12.5px; color:var(--steel); margin:0}
+.step .glyph{width:54px; height:54px; margin:6px auto 2px; display:block}
+/* ---------- priorities ---------- */
+.prio-row{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+.prio{border-radius:16px; padding:18px; color:#fff; position:relative; overflow:hidden}
+.prio h4{color:#fff; display:flex; gap:8px; align-items:center; font-size:16px}
+.prio p{font-size:13px; opacity:.92; margin:4px 0 10px}
+.prio.g{background:linear-gradient(150deg,#25b264,var(--green))}
+.prio.y{background:linear-gradient(150deg,#ffcc40,#e8a40c); color:#443000}
+.prio.y h4{color:#3d2c00} .prio.y p{color:#513c02; opacity:1}
+.prio.r{background:linear-gradient(150deg,#f0524d,#c31f1f)}
+.prio .dome{width:14px; height:14px; border-radius:50%; background:#fff; box-shadow:0 0 12px 3px rgba(255,255,255,.85); display:inline-block}
+.tempo{display:flex; gap:6px; height:22px; align-items:center}
+.tempo i{width:9px; height:9px; border-radius:50%; background:rgba(255,255,255,.95); display:block}
+.prio.y .tempo i{background:#3d2c00}
+.tempo.b1 i{animation:pulseG 1.8s infinite linear}
+.tempo.b2 i{animation:pulseY 1.2s infinite linear}
+.tempo.b3 i{animation:pulseR .55s infinite linear}
+@keyframes pulseG{0%,55%{opacity:1}70%,100%{opacity:.25}}
+@keyframes pulseY{0%,20%{opacity:1}30%,55%{opacity:.25}65%,85%{opacity:1}95%,100%{opacity:.25}}
+@keyframes pulseR{0%,40%{opacity:1}60%,100%{opacity:.25}}
+/* ---------- accordion / faq ---------- */
+details{border:1px solid var(--line-2); border-radius:12px; background:var(--card); margin-bottom:8px; overflow:hidden}
+details summary{cursor:pointer; list-style:none; padding:13px 16px; font-weight:600; color:var(--navy); display:flex; justify-content:space-between; align-items:center; gap:10px}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"+"; font-size:20px; color:var(--blue-2); transition:.2s; line-height:1}
+details[open] summary::after{transform:rotate(45deg)}
+details .bd{padding:0 16px 14px; color:var(--slate); font-size:14px}
+details .bd ul,details .bd ol{margin:6px 0 6px 20px}
+details .bd li{margin-bottom:4px}
+/* ---------- tables ---------- */
+table{width:100%; border-collapse:collapse; font-size:13.5px}
+th{background:var(--navy); color:#fff; text-align:left; padding:9px 12px; font-weight:600; font-size:12.5px; letter-spacing:.04em}
+th:first-child{border-radius:8px 0 0 0} th:last-child{border-radius:0 8px 0 0}
+td{padding:8px 12px; border-bottom:1px solid var(--line-2); color:var(--ink)}
+tr:nth-child(even) td{background:var(--card-2)}
+.tbl{border:1px solid var(--line-2); border-radius:12px; overflow:hidden; background:#fff; box-shadow:var(--shadow-sm)}
+.tbl-scroll{overflow-x:auto}
+/* ---------- builder ---------- */
+#view-builder .builder-grid{display:block}
+#installer-root .grid > .card,#installer-root .grid > .wire-demo{height:100%}
+#installer-root .col2{display:flex;flex-direction:column;gap:16px}
+#installer-root .col2 > .card{flex:1}
+#installer-root .card h3:first-child{margin-top:0}
+#installer-root > .grid + .grid,#installer-root .card + .grid,#installer-root .grid + .card{margin-top:16px}
+.toolbar{display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:12px; margin-bottom:14px}
+.toolbar .sep{width:1px; height:26px; background:var(--line); margin:0 4px}
+.toolbar select{border:1.5px solid var(--line); border-radius:999px; padding:8px 12px; font-family:inherit; font-size:13px; color:var(--navy); background:#fff; cursor:pointer}
+.canvas-card{overflow:hidden}
+.canvas-head{display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--line-2); background:linear-gradient(180deg,#fff,#f7fbfc); flex-wrap:wrap}
+.canvas-head .legend{margin-left:auto; display:flex; gap:12px; font-size:11.5px; color:var(--steel); flex-wrap:wrap}
+.canvas-head .legend i{width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:4px; vertical-align:-1px}
+.diagram-wrap{overflow:auto; background:
+  linear-gradient(0deg, rgba(0,52,89,.045) 1px, transparent 1px) 0 0/100% 28px,
+  linear-gradient(90deg, rgba(0,52,89,.045) 1px, transparent 1px) 0 0/28px 100%,
+  #fdfeff;
+  min-height:420px; height:660px; position:relative}
+#view-builder .wrap{max-width:min(2400px,97vw)}
+.diagram-wrap svg{display:block;height:100%;width:auto;min-width:100%}
+.diagram-empty{position:absolute; inset:0; display:flex; flex-direction:column; gap:10px; align-items:center; justify-content:center; color:var(--mist); font-size:15px; text-align:center; padding:20px}
+/* settings modal & bottom strips */
+.modal{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:18px}
+.modal[hidden]{display:none}
+.modal-bg{position:absolute;inset:0;background:rgba(4,24,37,.5);backdrop-filter:blur(2px);animation:fadein .16s ease}
+.modal-card{position:relative;background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(0,20,40,.34);width:min(480px,100%);max-height:min(86vh,760px);display:flex;flex-direction:column;animation:popin .18s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes fadein{from{opacity:0}}
+@keyframes popin{from{opacity:0;transform:translateY(10px) scale(.98)}}
+.modal-head{display:flex;align-items:center;gap:10px;padding:16px 18px 10px}
+.modal-head h4{margin:0;font-size:15px;letter-spacing:.02em}
+.icon-x{all:unset;cursor:pointer;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--steel);font-size:13px}
+.icon-x:hover{background:#eef4f7;color:var(--navy)}
+#set-body{padding:4px 18px 12px;overflow:auto;font-size:13px}
+.modal-foot{display:flex;align-items:center;gap:10px;padding:12px 18px 16px;border-top:1px solid var(--line-2)}
+.modal-foot .hint{font-size:11px;color:var(--mist)}
+.totals-strip{border-top:1px solid var(--line-2);padding:12px 16px 14px;background:#fff}
+.totals-strip h4{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--steel);margin:0 0 8px}
+#totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px 20px}
+.tt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.tt>span{font-size:11px;color:var(--steel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt>b{font-size:17px;color:var(--navy)}
+.tt>i{font-style:normal;font-size:10.5px;color:var(--teal);font-weight:600}
+.tt .meter{margin-top:5px}
+.tt .mcap{font-size:10px;color:var(--mist)}
+#calls-card .calls{flex-direction:row;flex-wrap:wrap;max-height:none}
+#calls-card .call-item{flex:1 1 240px;border:1px solid var(--line-2);border-radius:10px;padding:8px 10px;background:#fbfdfe}
+.side{display:flex; flex-direction:column; gap:14px; position:sticky; top:76px}
+.side .card{padding:14px 16px}
+.side h4{font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--steel); margin-bottom:8px}
+.metric{display:flex; justify-content:space-between; align-items:baseline; font-size:13px; margin-bottom:6px; color:var(--slate)}
+.metric b{color:var(--navy); font-size:15px}
+.meter{height:8px; border-radius:6px; background:#e4edf2; overflow:hidden; margin:2px 0 10px}
+.meter i{display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,var(--teal),var(--blue-2)); transition:.25s}
+.meter i.over{background:linear-gradient(90deg,#f0524d,var(--red))}
+.meter i.near{background:linear-gradient(90deg,#ffcc40,#e8a40c)}
+.issues-strip{border-top:1px solid var(--line-2); padding:10px 16px 13px; background:linear-gradient(180deg,#fbfdfe,#f3f9fb)}
+.issues-strip-head{display:flex; align-items:center; gap:10px; margin-bottom:8px; font-size:12.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--steel)}
+.issues-strip-head .ishint{text-transform:none; letter-spacing:0; color:var(--mist); font-size:11px; margin-left:auto; font-weight:400}
+#issues{display:flex; flex-wrap:wrap; gap:8px}
+#issues p{width:100%; margin:0}
+.issues-strip .issue{border-radius:999px; padding:5px 12px 5px 9px; font-size:12px; margin:0; align-items:center; line-height:1.4}
+.issues-strip .issue .dot{margin-top:0}
+.issues-strip .issue .ref{font-size:10.5px; opacity:.8}
+@media(max-width:900px){.issues-strip .issue{border-radius:10px}}
+@media(max-width:900px){.diagram-wrap{height:520px}}
+.issue{border-radius:10px; padding:9px 11px; font-size:12.8px; margin-bottom:7px; display:flex; gap:8px; align-items:flex-start; line-height:1.45}
+.issue .dot{flex:none; width:8px; height:8px; border-radius:50%; margin-top:5px}
+.issue.error{background:#fdeeee; color:#8f1d1d; border:1px solid #f3caca}
+.issue.error .dot{background:var(--red)}
+.issue.warn{background:#fff6e0; color:#7a5600; border:1px solid #f3e0b0}
+.issue.warn .dot{background:var(--amber)}
+.issue.info{background:#e8f6f4; color:#155e54; border:1px solid #c2e8e2}
+.issue.info .dot{background:var(--teal)}
+.issue .ref{display:block; font-size:11px; opacity:.75; margin-top:3px}
+/* settings drawer */
+#settings{border-top:3px solid var(--blue-2)}
+#settings .row{margin-bottom:10px}
+#settings label{display:block; font-size:12px; font-weight:600; color:var(--steel); margin-bottom:4px; text-transform:uppercase; letter-spacing:.05em}
+#settings input,#settings select{width:100%; border:1.5px solid var(--line); border-radius:9px; padding:8px 10px; font-family:inherit; font-size:14px; color:var(--ink); background:#fff}
+#settings input:focus,#settings select:focus{outline:none; border-color:var(--blue)}
+.seg{display:flex; border:1.5px solid var(--line); border-radius:9px; overflow:hidden}
+.seg button{flex:1; border:0; background:#fff; padding:7px 4px; font-size:12.5px; font-weight:600; color:var(--steel); cursor:pointer; transition:.15s}
+.seg button.on{background:var(--navy); color:#fff}
+.seg.prio button.on.p-green{background:var(--green)}
+.seg.prio button.on.p-yellow{background:var(--amber); color:#4a3500}
+.seg.prio button.on.p-red{background:var(--red)}
+.dial-row{display:flex; gap:8px; align-items:center}
+.dial-row input[type=number]{width:74px}
+.foot-btns{display:flex; gap:8px; margin-top:12px}
+.render-strip{display:flex;gap:22px;justify-content:space-around;align-items:flex-end;background:linear-gradient(160deg,#eef6fa,#e2eff5);border:1px solid var(--line-2);border-radius:12px;padding:12px 8px 8px;margin:4px 0 14px;flex-wrap:wrap}
+.render-strip span{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;font-size:10.5px;font-weight:600;color:var(--steel);min-width:88px;text-align:center}
+/* simulation */
+.simbar{display:none; align-items:center; gap:10px; padding:10px 16px; background:linear-gradient(90deg,var(--navy),var(--navy-3)); color:#cfe9fb; font-size:13px}
+.simbar.on{display:flex}
+.calls{display:flex; flex-direction:column; gap:6px; max-height:200px; overflow:auto}
+.call-item{display:flex; align-items:center; gap:8px; background:var(--card-2); border:1px solid var(--line-2); border-radius:9px; padding:6px 9px; font-size:12.5px}
+.call-item .lamp{width:12px; height:12px; border-radius:50%}
+.call-item button{margin-left:auto}
+.pill-green{background:var(--green)} .pill-yellow{background:var(--amber)} .pill-red{background:var(--red)}
+/* svg interactive bits */
+.nd{cursor:pointer}
+.nd:hover .plate{filter:brightness(1.03)}
+.nd.dragging{opacity:.8;cursor:grabbing}
+.nd.dragging *{pointer-events:none}
+body.sim .z-call,body.sim .z-cancel{cursor:pointer}
+.led-blink{animation:ledblink 1s infinite}
+@keyframes ledblink{0%,60%{opacity:1}61%,100%{opacity:.15}}
+.dup-blink{animation:dupblink .6s steps(1) infinite}
+@keyframes dupblink{0%,49%{opacity:1}50%,100%{opacity:.15}}
+.glow-r{filter:drop-shadow(0 0 7px rgba(225,46,46,.95))}
+.glow-y{filter:drop-shadow(0 0 7px rgba(242,176,30,.95))}
+.glow-g{filter:drop-shadow(0 0 7px rgba(30,158,80,.95))}
+.gain{transition:opacity .15s}
+body.sim .nd.sib{cursor:pointer}
+body.sim .nd.sib:hover{filter:brightness(1.06)}
+/* installer */
+.acc-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start}
+.chk{display:flex; gap:10px; align-items:center; padding:7px 10px; border:1px solid var(--line-2); border-radius:9px; background:#fff; margin-bottom:6px; font-size:13.5px; cursor:pointer}
+.chk input{accent-color:var(--blue-2); width:16px; height:16px}
+.wire-demo{background:linear-gradient(160deg,#0b2f4d,#003459 55%,#0d4a77); border-radius:16px; padding:20px; color:#cfe9fb}
+.wire-demo h3{color:#fff}
+.wire-demo svg{width:100%; height:auto; display:block; margin-top:8px}
+.wire-demo .cap{font-size:12px; color:#8fb8d4; margin-top:8px}
+/* report */
+.report{background:#fff; border:1px solid var(--line); border-radius:4px; box-shadow:0 10px 34px rgba(0,52,89,.12); padding:16mm 15mm; width:min(210mm,100%); margin:8px auto 26px}
+.report h2{margin:18px 0 8px; font-size:19px; border-bottom:2px solid var(--teal); padding-bottom:5px}
+.report .meta{display:flex; gap:22px; flex-wrap:wrap; color:var(--steel); font-size:13px; margin-bottom:6px}
+.report .sign{margin-top:30px; display:grid; grid-template-columns:1fr 1fr; gap:60px; font-size:12.5px; color:var(--steel)}
+.report h2.brk{margin-top:34px}
+.report .sign div{border-top:1px solid var(--ink); padding-top:6px}
+.report .small{font-size:11.5px; color:var(--steel)}
+.report table{table-layout:auto}
+.report td.qtyc,.report th.qtyc{white-space:nowrap}
+.report .rep-logo{height:44px; width:auto; display:block; margin:2px 0 14px}
+.report-actions{display:flex; gap:10px; justify-content:center; margin:18px 0}
+/* toast */
+#toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px); background:var(--navy); color:#fff; padding:11px 22px; border-radius:999px; font-size:14px; opacity:0; pointer-events:none; transition:.25s; z-index:99; box-shadow:var(--shadow)}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+/* footer */
+footer{margin-top:60px; background:var(--navy-deep); color:#9fc3da; font-size:13px}
+footer .wrap{padding:34px 20px}
+.foot-grid{display:grid; grid-template-columns:1.25fr .75fr; gap:26px 40px}
+@media(max-width:760px){.foot-grid{grid-template-columns:1fr}}
+footer h4{color:#fff; font-size:14px; margin-bottom:8px}
+footer a{color:var(--teal)}
+footer .fine{margin-top:16px; padding-top:14px; border-top:1px solid rgba(255,255,255,.12); font-size:12px; color:#6f97b1}
+/* views */
+.view{display:none}
+.view.on{display:block; animation:fade .25s ease}
+@keyframes fade{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
+/* responsive */
+@media (max-width:1020px){
+  .side{position:static; flex-direction:row; flex-wrap:wrap}
+  .side .card{flex:1 1 300px}
+  .acc-grid{grid-template-columns:1fr}
+}
+@media (max-width:820px){
+  .hero-in{grid-template-columns:1fr}
+  .hero-art{display:none}
+  .flow{grid-template-columns:1fr 1fr}
+  .prio-row{grid-template-columns:1fr}
+  .hero-stats{grid-template-columns:1fr 1fr}
+}
+/* report wiring-diagram page (own landscape page in print/PDF) */
+/* Annex A — shown as a landscape A4 page preview on screen */
+.rep-annex{margin:26px 0 8px}
+.rep-diagram{border:1px solid var(--line); border-radius:10px; padding:12mm 10mm; background:#fff; overflow:hidden;
+  aspect-ratio:297/210; display:flex; flex-direction:column; box-shadow:0 8px 28px rgba(0,52,89,.08)}
+.rep-diagram svg{flex:1; min-height:0; width:100%; height:100%; display:block}
+.rep-diagram .rd-cap{display:none}
+.rep-diagram .rd-cap-print{display:none}
+@page repdia{size:A4 landscape; margin:8mm}
+@page{size:A4 portrait; margin:14mm}
+/* print */
+@media print{
+  body{background:#fff}
+  .topbar,footer,#toast,.no-print,.toolbar,.side,#settings,.simbar,.canvas-head{display:none!important}
+  .view{display:none!important}
+  .view.printing{display:block!important; padding:0}
+  .card,.report{box-shadow:none; border:1px solid #ccc}
+  .wrap{max-width:100%; padding:0}
+  .report{padding:0; margin:0; max-width:100%; width:auto; border:0; border-radius:0; box-shadow:none}
+  td,th{font-size:11px; padding:5px 7px}
+  .diagram-wrap{overflow:visible}
+  .report h2{break-after:avoid; page-break-after:avoid}
+  .report h2.brk{break-before:page; page-break-before:always; margin-top:0}
+  .report .sign{break-inside:avoid}
+  .rep-annex{page:repdia; break-before:page; height:190mm; display:flex; flex-direction:column; margin:0}
+  .rep-annex h2{margin-top:0}
+  .rep-diagram{border:0; border-radius:0; padding:0; margin:0; overflow:visible; background:none;
+    flex:1; min-height:0; aspect-ratio:auto; display:flex; flex-direction:column; box-shadow:none}
+  .rep-diagram svg{flex:1; min-height:0; width:100%; height:100%}
+  .rep-diagram .rd-cap{display:none}
+  .rep-diagram .rd-cap-print{display:block; font-size:10px; color:#4c5a66; margin:0 0 6px}
+  .rep-diagram .rd-cap{display:none}
+  .rep-diagram .rd-cap-print{display:block; font-size:11px; color:#4c5a66; margin:0 0 6px}
+  a{color:inherit}
+}
+</style>
+</head>
+<body>
+
+<!-- shared gradient defs for all inline SVG renders -->
+<svg id="art-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="gPlate" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fdfefe"/><stop offset=".5" stop-color="#eef2f5"/><stop offset="1" stop-color="#dde5ea"/>
+  </linearGradient>
+  <linearGradient id="gBezel" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fbfcfd"/><stop offset="1" stop-color="#e7edf1"/>
+  </linearGradient>
+  <radialGradient id="gDomeOff" cx=".42" cy=".38" r=".75">
+    <stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#eaeff2"/><stop offset="1" stop-color="#c8d2d9"/>
+  </radialGradient>
+  <radialGradient id="gDomeGreen" cx=".42" cy=".36" r=".8">
+    <stop offset="0" stop-color="#c9f7db"/><stop offset=".45" stop-color="#31b968"/><stop offset="1" stop-color="#0c5a2c"/>
+  </radialGradient>
+  <radialGradient id="gDomeYellow" cx=".42" cy=".36" r=".8">
+    <stop offset="0" stop-color="#fff1c2"/><stop offset=".45" stop-color="#f6bc2a"/><stop offset="1" stop-color="#94650a"/>
+  </radialGradient>
+  <radialGradient id="gDomeRed" cx=".42" cy=".36" r=".8">
+    <stop offset="0" stop-color="#ffc9c6"/><stop offset=".45" stop-color="#e83c36"/><stop offset="1" stop-color="#7e1010"/>
+  </radialGradient>
+  <radialGradient id="gGlowGreen"><stop offset="0" stop-color="#38e07e" stop-opacity=".65"/><stop offset=".6" stop-color="#38e07e" stop-opacity=".22"/><stop offset="1" stop-color="#38e07e" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gGlowYellow"><stop offset="0" stop-color="#ffd54f" stop-opacity=".7"/><stop offset=".6" stop-color="#ffd54f" stop-opacity=".24"/><stop offset="1" stop-color="#ffd54f" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gGlowRed"><stop offset="0" stop-color="#ff5b52" stop-opacity=".68"/><stop offset=".6" stop-color="#ff5b52" stop-opacity=".23"/><stop offset="1" stop-color="#ff5b52" stop-opacity="0"/></radialGradient>
+  <linearGradient id="gLabel" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f1f5f7"/>
+  </linearGradient>
+  <linearGradient id="gPlug" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#46bd5e"/><stop offset=".5" stop-color="#2e9e46"/><stop offset="1" stop-color="#1d6f2f"/>
+  </linearGradient>
+  <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#f4f7f8"/><stop offset=".55" stop-color="#e3e9ed"/><stop offset="1" stop-color="#c9d3d9"/>
+  </linearGradient>
+  <linearGradient id="gIsoFace" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#37ab4d"/><stop offset="1" stop-color="#237a33"/>
+  </linearGradient>
+  <linearGradient id="gFlange" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#e8edf0"/><stop offset="1" stop-color="#c3cdd4"/>
+  </linearGradient>
+</defs></svg>
+
+
+<header class="topbar no-print">
+  <div class="topbar-in">
+    <div class="brand">
+      <img class="logo" id="brand-logo" alt="Miracle Electronics" src="">
+      <span>
+        <b>ASSIST Explorer</b>
+        <small>Interactive guide · system builder · simulator</small>
+      </span>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Main sections">
+      <button data-v="overview" class="on">Overview</button>
+      <button data-v="builder">Build &amp; Simulate</button>
+      <button data-v="installer">Installer Guide</button>
+      <button data-v="report">Project Report</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+<!-- ============================ OVERVIEW ============================ -->
+<section class="view on" id="view-overview">
+  <div class="hero">
+    <div class="wrap hero-in">
+      <div>
+        <span class="tagline">◈&nbsp; Miracle Electronics · ASSIST Notification System</span>
+        <h1>Help is at hand.<br><em>See how a whole system works.</em></h1>
+        <p>ASSIST is a compact, hard-wired alert system for smaller facilities — no server racks, no
+        network config. This interactive explorer lets you learn the system, build your own layout,
+        and simulate live Red&nbsp;·&nbsp;Yellow&nbsp;·&nbsp;Green priority alerts before a single cable is pulled.</p>
+        <div class="hero-cta">
+          <button class="btn teal" id="cta-build">⚒ Build a system</button>
+          <button class="btn primary" id="cta-demo">▶ Try the live simulation</button>
+        </div>
+        <div class="hero-stats">
+          <div class="stat"><b>4</b><span>device types</span></div>
+          <div class="stat"><b>20</b><span>devices / controller</span></div>
+          <div class="stat"><b>3</b><span>priority levels</span></div>
+          <div class="stat"><b>100&nbsp;m</b><span>max bus length</span></div>
+        </div>
+        <p class="disc">An official, indicative learning and pre-planning tool. Content summarised from Miracle Electronics
+        ASSIST product data sheets, Quick Guide (TEC‑SD‑00178) and Installer Manual (TEC‑SD‑00179).
+        Always install to the official documentation.</p>
+      </div>
+      <div class="hero-art" id="hero-art" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <section class="sec" id="components">
+      <span class="kicker">The system in four parts</span>
+      <h2>Four simple devices, one clear purpose</h2>
+      <p class="lede">A Controller powers everything. People press Buttons to raise alerts. Local Indicators
+      light up exactly where the call came from, and System Indicators announce it to staff with lights and
+      escalating chimes.</p>
+      <div class="grid g4" id="comp-cards" style="margin-top:22px"></div>
+    </section>
+
+    <section class="sec">
+      <span class="kicker">How a call works</span>
+      <h2>From a press to a resolution in seconds</h2>
+      <div class="flow" id="flow-steps" style="margin-top:26px"></div>
+      <div class="note" style="margin-top:18px">💡 <b>One-to-one, one-to-all:</b> each Button is hard-wired to its own
+      Local Indicator (so the light outside the room always matches that room), while every System Indicator reacts to
+      <b>all</b> calls — displaying only the highest priority that is active.</div>
+    </section>
+
+    <section class="sec">
+      <span class="kicker">Priorities</span>
+      <h2>Three colours. Three tones. Zero ambiguity.</h2>
+      <p class="lede">The Button's priority switch sets the backlight colour, the indicator colour and the chime pattern
+      — responders know the urgency before they arrive.</p>
+      <div class="prio-row" style="margin-top:18px">
+        <div class="prio g"><h4><span class="dome"></span> Green — Low</h4>
+          <p>Slow repeating single chime. For routine assistance, e.g. “give me a hand”, room readiness.</p>
+          <div class="tempo b1"><i></i><i></i><i></i><i></i></div></div>
+        <div class="prio y"><h4><span class="dome"></span> Yellow — Medium</h4>
+          <p>Moderate repeating double-chime. Elevated need, e.g. patient support, therapy sessions.</p>
+          <div class="tempo b2"><i></i><i></i><i></i><i></i></div></div>
+        <div class="prio r"><h4><span class="dome"></span> Red — High</h4>
+          <p>Rapid repeating single chime. Urgent help or danger, e.g. falls, wet areas, duress.</p>
+          <div class="tempo b3"><i></i><i></i><i></i><i></i></div></div>
+      </div>
+      <div class="note warn" style="margin-top:14px">⚠ If Red and Yellow calls are both active, System Indicators show
+      and sound <b>Red only</b> until the Red call is cancelled — then Yellow takes over. Local Indicators are unaffected:
+      they always mirror their own Button.</div>
+    </section>
+
+    <section class="sec">
+      <div class="grid g2">
+        <div class="card" style="padding:22px">
+          <h3>Who is it for?</h3>
+          <p style="font-size:14px;color:var(--slate)">Anywhere a full nurse-call platform would be overkill, but “press-and-know” reliability isn't optional:</p>
+          <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:8px" id="use-cases"></div>
+          <h3 style="margin-top:18px">Good to know</h3>
+          <ul style="font-size:13.5px;color:var(--slate);margin-left:18px">
+            <li>Minimum working system: <b>1 Controller + 1 Button with Local Indicator</b></li>
+            <li>Buttons can also trigger from <b>dry-contact accessories</b> — pull cords, socket plates, wet-area buttons</li>
+            <li>Cancelling is done <b>at the button</b> once the situation is attended</li>
+            <li>Triple-press cancel for <b>cleaning mode</b> — no false alarms while mopping</li>
+            <li>Backup power? Feed the Controller's adapter from a <b>UPS</b></li>
+          </ul>
+        </div>
+        <div class="card" style="padding:22px">
+          <h3>Quick FAQ</h3>
+          <div id="faq" style="margin-top:10px"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</section>
+
+<!-- ============================ BUILDER ============================ -->
+<section class="view" id="view-builder">
+  <div class="wrap sec" style="padding-top:14px">
+    <span class="kicker">Design it yourself</span>
+    <h2>Build a system &amp; see exactly how it connects</h2>
+    <p class="lede" style="margin-bottom:10px;font-size:14px">Add Buttons and Indicators, set addresses and priorities, and the wiring
+    diagram, cable budget, power budget and rule checks update live. When it validates, press
+    <b>▶ Simulate</b> and start raising real alerts.</p>
+
+    <div class="toolbar card">
+      <button class="btn ghost sm" id="add-btn">＋ Button</button>
+      <button class="btn ghost sm" id="add-btn-li">＋ Button + Local Indicator</button>
+      <button class="btn ghost sm" id="add-si">＋ System Indicator</button>
+      <span class="sep"></span>
+      <label for="preset" style="font-size:12.5px;color:var(--steel);font-weight:600">Load:</label>
+      <select id="preset">
+        <option value="">Choose a preset…</option>
+        <option value="wc">Accessible toilet (1 call point)</option>
+        <option value="clinic">Small wellness clinic (6 rooms)</option>
+        <option value="floor">Superstore back-of-house (18 devices)</option>
+        <option value="fault">⚠ Fault demo — duplicate addresses</option>
+        <option value="overload">⚡ Rule-breaker — overloaded port</option>
+      </select>
+      <span class="sep"></span>
+      <button class="btn teal sm" id="sim-toggle">▶ Simulate alerts</button>
+      <span class="sep"></span>
+      <button class="btn ghost sm" id="clr-all">✕ Clear system</button>
+    </div>
+
+    <div class="builder-grid">
+      <div class="canvas-card card">
+        <div class="canvas-head">
+          <span class="badge navy">WIRING DIAGRAM</span>
+          <span style="font-size:12.5px;color:var(--steel)" id="canvas-hint">Click a device to configure it · drag along the bus to re-order</span>
+          <div class="legend">
+            <span><i style="background:var(--blue-2)"></i>Bus (4-core)</span>
+            <span><i style="background:var(--teal)"></i>Local indicator drop</span>
+            <span><i style="background:var(--amber)"></i>Auxiliary device</span>
+          </div>
+        </div>
+        <div class="simbar" id="simbar">
+          <b>🔊 SIMULATION LIVE</b>
+          <span>Press a Button to raise a call · click its small cancel circle to reset · triple-click cancel = cleaning mode.
+          Audio plays chimes — keep system volume low.</span>
+          <button class="btn ghost sm" style="margin-left:auto" id="sim-mute">🔇 Mute</button>
+          <button class="btn ghost sm" id="sim-clear">Clear all calls</button>
+        </div>
+        <div class="diagram-wrap" id="diagram-wrap">
+          <div class="diagram-empty" id="diagram-empty">
+            <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#adb5b7" stroke-width="1.4"><rect x="3" y="5" width="18" height="13" rx="2"/><path d="M7 9h4M7 12h7"/><circle cx="17" cy="10" r="2.2"/></svg>
+            <div><b style="color:var(--steel)">Your system is empty.</b><br>
+              Add a Button (with or without a local indicator), or load a preset above.</div>
+          </div>
+        </div>
+        <div class="totals-strip"><h4>System totals</h4><div id="totals"></div></div>
+        <div class="issues-strip">
+          <div class="issues-strip-head"><b>Rule checks</b><span id="issue-count"></span>
+            <span class="ishint">Live validation against the Installer Manual — updates as you build</span></div>
+          <div id="issues"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="calls-card" hidden style="margin-top:14px">
+      <h4>Active calls <span class="badge navy" style="margin-left:6px">SIMULATION</span></h4>
+      <div class="calls" id="calls"></div>
+    </div>
+  </div>
+</section>
+
+<div id="settings" class="modal" hidden>
+  <div class="modal-bg" id="set-bg"></div>
+  <div class="modal-card">
+    <div class="modal-head"><h4 id="set-title">Device settings</h4>
+      <button class="icon-x" id="set-close" aria-label="Close settings">✕</button></div>
+    <div id="set-body"></div>
+    <div class="modal-foot"><span class="hint">Changes apply live — Confirm just closes</span>
+      <span style="flex:1"></span>
+      <button class="btn ghost sm" id="set-cancel">Cancel</button>
+      <button class="btn primary sm" id="set-ok">Confirm</button></div>
+  </div>
+</div>
+
+<!-- ============================ INSTALLER ============================ -->
+<section class="view" id="view-installer">
+  <div class="wrap sec" style="padding-top:14px">
+    <span class="kicker">Deeper detail</span>
+    <h2>Installer &amp; configuration guide</h2>
+    <p class="lede" style="margin-bottom:10px;font-size:14px">Distilled from the ASSIST Installer Manual (TEC‑SD‑00179‑1.01) and Quick
+    Guide (TEC‑SD‑00178‑1.01), with product data sheet specs. This layer is for the people turning the design into
+    terminations — follow the official documents on site.</p>
+    <div id="installer-root"></div>
+  </div>
+</section>
+
+<!-- ============================ REPORT ============================ -->
+<section class="view" id="view-report">
+  <div class="wrap sec" style="padding-top:34px">
+    <div class="report-actions no-print">
+      <button class="btn primary" id="rep-print">🖨 Print / Save as PDF</button>
+      <button class="btn ghost" id="rep-csv">⇩ Download schedule (CSV)</button>
+
+    </div>
+    <div class="report" id="report-root"></div>
+  </div>
+</section>
+</main>
+
+<footer class="no-print">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <h4>ASSIST Explorer</h4>
+        <p>An official, indicative interactive way to understand and design Miracle Electronics' ASSIST Notification System.
+        Everything included here can be found in the published documentation — this is a learning and pre-planning aid,
+        not a substitute for it.</p>
+      </div>
+      <div>
+        <h4>Support</h4>
+        <p>Miracle Electronics — NZ 0800 806 472 · AU 1800 806 472<br>
+        sales@miracle.co.nz · sales@miracle-electronics.com</p>
+      </div>
+    </div>
+    <div class="fine">© 2026 — Miracle Electronics® is a trademark of its owner.
+    Content transcribed from publicly available ASSIST documentation v1.01 (Oct–Nov 2025). Verify all limits with current
+    official documentation before installation or quoting.</div>
+  </div>
+</footer>
+
+<div id="toast" role="status"></div>

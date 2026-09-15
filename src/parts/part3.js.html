@@ -1,0 +1,457 @@
+/* ============================================================================
+   BUILDER — state, validation, diagram, settings
+   ========================================================================== */
+const LS_KEY='assist-explorer-v1';
+let state = { devices:[], uid:1, name:'My ASSIST system' };
+let simOn = false, selected = null, dragging = null;
+var pendingAdd = null;
+const sim = { calls:new Map(), cleaning:new Set(), lastCancel:{}, toneTimer:null, tonePrio:null, beepTimer:null, ctx:null, muted:false };
+
+function nextAddr(){ const used=new Set(state.devices.filter(d=>d.type==='btn').map(d=>d.addr)); for(let a=0;a<20;a++) if(!used.has(a)) return a; return 0; }
+function nextName(kind){
+  const n = state.devices.filter(d=>d.type===kind).length+1;
+  return kind==='btn' ? `Call point ${n}` : `Staff area ${n}`;
+}
+function addDevice(type, o={}){
+  const d = Object.assign({ uid:state.uid++, type, port:1, seg:8, loc:'', notes:'', aux:'' },
+    type==='btn' ? { addr:nextAddr(), prio:'yellow', li:true } : {}, o);
+  if(!d.loc) d.loc = nextName(type);
+  state.devices.push(d); afterChange(); return d;
+}
+function delDevice(uid){ state.devices=state.devices.filter(d=>d.uid!==uid); if(selected===uid) selected=null; afterChange(); }
+function moveDevice(uid, dir){ // swap order with neighbour on the same port
+  const list=state.devices;
+  const d=list.find(x=>x.uid===uid); if(!d) return;
+  const pids=list.filter(x=>x.port===d.port);
+  const rank=pids.indexOf(d), target=rank+dir;
+  if(target<0||target>=pids.length) return;
+  const other=[...pids];
+  const tmp=other[rank]; other[rank]=other[target]; other[target]=tmp;
+  let k=0; state.devices=list.map(x=> x.port===d.port ? other[k++] : x);
+  afterChange();
+}
+function setPort(uid,p){
+  const d=state.devices.find(x=>x.uid===uid); if(!d||d.port===p) return;
+  state.devices=state.devices.filter(x=>x.uid!==uid);
+  d.port=p; state.devices.push(d);   // joins at the end of the new bus chain
+  afterChange();
+}
+function btnId(d){ return 'CP-'+pad2(d.addr); }
+function siList(){ return state.devices.filter(d=>d.type==='si'); }
+function siId(d){ const i=siList().indexOf(d); return 'ILS-'+pad2(i+1); }
+function devLabel(d){ return d.type==='btn'? btnId(d): siId(d); }
+function portDevs(p){ return state.devices.filter(d=>d.port===p); }
+
+/* ---------- validation ---------- */
+function validate(){
+  const iss=[]; const devs=state.devices;
+  const btns=devs.filter(d=>d.type==='btn'), sis=devs.filter(d=>d.type==='si');
+  if(!devs.length) return [{sev:'info',msg:'Empty project. Add a Button + Local Indicator to start, or load a preset.',ref:'Quick Guide'}];
+  if(!btns.length) iss.push({sev:'warn',msg:'No Buttons yet — the minimum working system is Controller + 1 Button with Local Indicator.',ref:'Quick Guide §Overview'});
+  if(devs.length>LIMITS.maxTotal) iss.push({sev:'error',msg:`${devs.length} devices exceeds the controller limit of ${LIMITS.maxTotal}.`,ref:'Controller PDS · Installer Manual §3.3'});
+  for(const p of [1,2]){
+    const list=portDevs(p), n=list.length, len=list.reduce((a,d)=>a+(+d.seg||0),0);
+    const bN=list.filter(d=>d.type==='btn').length, sN=list.filter(d=>d.type==='si').length;
+    if(n>LIMITS.maxPerPort) iss.push({sev:'error',msg:`Bus port ${p}: ${n} devices exceeds the maximum of ${LIMITS.maxPerPort} per port.`,ref:'Installer Manual §3.3'});
+    else if(n>LIMITS.recPerPort) iss.push({sev:'warn',msg:`Bus port ${p}: ${n} devices. Keep to 10 per port when the system is fully loaded (10 + 10).`,ref:'Quick Guide FAQ'});
+    if(len>LIMITS.maxBusM) iss.push({sev:'error',msg:`Bus port ${p}: ${len} m of cable exceeds the 100 m backbone limit.`,ref:'Installer Manual §3.3'});
+    const peak=bN*PWR.btnPeak+sN*PWR.siPeak;
+    if(peak>LIMITS.portAmps) iss.push({sev:'error',msg:`Bus port ${p}: worst-case draw ${peak} mA exceeds the 2 A channel (fault LED would light).`,ref:'Controller PDS · Troubleshooting 8'});
+    else if(peak>LIMITS.portAmps*.8) iss.push({sev:'warn',msg:`Bus port ${p}: peak draw ${peak} mA is close to the 2 A channel rating.`,ref:'Controller PDS'});
+  }
+  if(sis.length>LIMITS.siSoftCap) iss.push({sev:'warn',msg:`${sis.length} System Indicators — the product page states up to ${LIMITS.siSoftCap} per controller. Contact Miracle support to confirm larger counts.`,ref:'ASSIST product table · Installer Guide §3.2'});
+  // duplicate addresses
+  const dup = dupAddrSet();
+  if(dup.size) iss.push({sev:'error',msg:`Duplicate Button address(es): ${dup.list.join(', ')}. Those buttons flash red-green and beep.`,ref:'Installer Manual §6 · Troubleshooting 2'});
+  if(btns.length&&!sis.length) iss.push({sev:'info',msg:'No System Indicator — calls will only light Local Indicators. Add an AS-ILS-1 in a staffed area for audible annunciation.',ref:'Installer Guide §3.2'});
+  if(!iss.some(i=>i.sev==='error')&&btns.length) iss.push({sev:'info',msg:'✔ Design is valid. Press “▶ Simulate alerts” and click a button to see a live call.',ref:''});
+  return iss;
+}
+function dupAddrSet(){ const seen={},dup=new Set();
+  state.devices.forEach(d=>{ if(d.type!=='btn')return; (seen[d.addr]=seen[d.addr]||[]).push(d.uid);});
+  Object.values(seen).forEach(a=>{ if(a.length>1) a.forEach(u=>dup.add(u));});
+  const addrs=[...new Set(state.devices.filter(d=>d.type==='btn'&&dup.has(d.uid)).map(d=>d.addr))];
+  return {uids:dup, list:addrs, size:addrs.length};
+}
+function totals(){
+  const btns=state.devices.filter(d=>d.type==='btn'), sis=state.devices.filter(d=>d.type==='si');
+  const len=[0,0,0], peak=[0,0,0], idle=[0,0,0];
+  state.devices.forEach(d=>{ const p=d.port; len[p]+=+d.seg||0;
+    if(d.type==='btn'){ const li=d.li!==false;
+      peak[p]+= li? PWR.btnPeak : PWR.btnPeak-PWR.liAct;
+      idle[p]+= PWR.btnIdle + (li? PWR.liAct:0);
+    }
+    else { peak[p]+=PWR.siPeak; idle[p]+=PWR.siIdle; } });
+  const pairs=btns.filter(d=>d.li!==false).length;
+  return {btns:btns.length, pairs, solo:btns.length-pairs, sis:sis.length, total:state.devices.length, len, peak, idle};
+}
+
+/* ---------- diagram ---------- */
+function chipSvg(x,y,text,dotColor,w,sc){
+  sc=sc||1;
+  const fw = w || Math.max(98, Math.round(String(text).length*6.2) + (dotColor?44:26));
+  return `<g transform="translate(${x},${y}) scale(${sc})">
+    <rect x="${-fw/2}" y="0" width="${fw}" height="17" rx="8.5" fill="#fff" stroke="#c9d9e4"/>
+    ${dotColor?`<circle cx="${-fw/2+11}" cy="8.5" r="4.4" fill="${dotColor}"/>`:''}
+    <text x="${dotColor?-fw/2+20:-fw/2+8}" y="12.2" font-size="10.4" font-weight="700" fill="#33475a" font-family="Roboto,Arial">${esc(text)}</text>
+  </g>`;
+}
+function segLabel(x1,x2,y,m,sc){
+  sc=sc||1; const xm=(x1+x2)/2; const over = m>LIMITS.maxBusM;
+  return `<g transform="translate(${xm},${y+6+17*sc+6}) scale(${sc})"><rect x="-23" y="0" width="46" height="15" rx="7.5" fill="${over?'#fdeaea':'#eef7fb'}" stroke="${over?'#e6b1b1':'#cfe3ef'}"/>
+    <text x="0" y="11" text-anchor="middle" font-size="9.6" fill="${over?'#b31f1f':'#2e6b96'}" font-weight="600" font-family="Roboto,Arial">${m} m</text></g>`;
+}
+let EMPTY_HTML='';
+function diagramSVG(sc){
+  sc = sc||1;
+  const dup=dupAddrSet();
+  const ADV=ADV_DIAG*sc, X0s=X0*sc;
+  const ports={1:[],2:[]}; let nmax=0;
+  for(const p of [1,2]){
+    const list=portDevs(p);
+    list.forEach((d,i)=> ports[p].push({d, x:Math.round(X0s+i*ADV)}));
+    ports[p].cum=list.reduce((a,d)=>a+(+d.seg||0),0);
+    nmax=Math.max(nmax,list.length);
+  }
+  const W=Math.round(Math.max(X0s+nmax*ADV+250*sc, 900)), H=610;
+  let s=`<svg id="dia" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Roboto,Arial,sans-serif">`;
+  const PY={1:197,2:249};
+  s+=`<g transform="translate(14,150)">${svgControllerPorts({w:150, leds:leds()})}</g>
+      <text x="89" y="316" text-anchor="middle" font-size="9.5" fill="#5d7380" font-weight="600">AS-CB-1 · 12 VDC · 2 A/ch</text>`;
+  for(const p of [1,2]){
+    const ry=RAIL[p]; const over = ports[p].cum>LIMITS.maxBusM; const busCol = over? '#e12e2e':'#0081b1';
+    let prevX=176;
+    const firstX = ports[p].length? ports[p][0].x : prevX;
+    const feedX = Math.max(174, firstX-64*sc);
+    s+=`<path d="M132 ${PY[p]} H${feedX} V${ry} H${firstX}" fill="none" stroke="${busCol}" stroke-width="2.4" stroke-linejoin="round"/>`;
+    ports[p].forEach(({d,x},i)=>{
+      s+=`<line x1="${prevX}" y1="${ry}" x2="${x}" y2="${ry}" stroke="${busCol}" stroke-width="2.4" stroke-linecap="round"/>`;
+      s+=segLabel(prevX,x,ry,d.seg,sc);
+      s+=`<circle cx="${x}" cy="${ry}" r="3.4" fill="${busCol}"/>
+          <line x1="${x}" y1="${ry}" x2="${x}" y2="${ry-11}" stroke="${busCol}" stroke-width="2"/>`;
+      s+=deviceNode(d,x,ry,dup,sc);
+      prevX=x;
+    });
+    const endX=ports[p].length? ports[p][ports[p].length-1].x : prevX;
+    s+=`<line x1="${endX}" y1="${ry}" x2="${endX+46*sc}" y2="${ry}" stroke="${busCol}" stroke-width="2.4" stroke-dasharray="5 4" opacity=".6"/>`;
+    s+=`<g transform="translate(${Math.min(W-146*sc, endX+70*sc)},${ry+6+17*sc+6}) scale(${sc})">
+        <rect width="134" height="17" rx="8.5" fill="${over?'#fdeaea':'#eef7fb'}" stroke="${over?'#e6b1b1':'#cfe3ef'}"/>
+        <text x="67" y="12.4" text-anchor="middle" font-size="10" font-weight="700" fill="${over?'#b31f1f':'#2e6b96'}">${portDevs(p).length} dev · ${ports[p].cum}/${LIMITS.maxBusM} m</text></g>`;
+  }
+  s+=`<text x="18" y="${H-18}" font-size="${(10.5*sc).toFixed(1)}" fill="#8fa8b8">Schematic topology view — nodes share the 4-core bus from a controller port (daisy-chain). Cable lengths shown on links; totals checked against 100 m per Installer Manual §3.3.</text>`;
+  s+=`</svg>`;
+  return s;
+}
+function renderDiagram(){
+  const wrap=$('#diagram-wrap');
+  if(!state.devices.length){ wrap.innerHTML=EMPTY_HTML||'<div class="diagram-empty"></div>'; const h=$('#canvas-hint'); if(h) h.textContent='Add devices to begin'; return; }
+  wrap.innerHTML=diagramSVG(1);
+  bindDiagram();
+}
+function leds(){
+  const t=totals(); const err=t.total>LIMITS.maxTotal||t.len[1]>LIMITS.maxBusM||t.len[2]>LIMITS.maxBusM||t.peak[1]>LIMITS.portAmps||t.peak[2]>LIMITS.portAmps||t.len[1]>LIMITS.maxPerPort||t.len[2]>LIMITS.maxPerPort;
+  const overloaded=portDevs(1).length>LIMITS.maxPerPort||portDevs(2).length>LIMITS.maxPerPort||t.peak[1]>LIMITS.portAmps||t.peak[2]>LIMITS.portAmps;
+  return {pwr:true, st: simOn? 'blink': (t.total?'#7c8b95':'#9aa7af'), flt: overloaded? true:'#9aa7af'};
+}
+function deviceNode(d,x,ry,dup,sc){
+  sc=sc||1;
+  const isBtn=d.type==='btn';
+  const active=sim.calls.has(d.uid);
+  const cleaning=sim.cleaning.has(d.uid);
+  const isDup=dup.uids.has(d.uid);
+  let g=`<g class="nd ${simOn&&isBtn?'sib':''}" data-uid="${d.uid}" transform="translate(${x},0)">`;
+  if(isBtn){
+    if(d.li!==false){
+      g+=`<g transform="translate(-17,${ry-149})" opacity=".95">${svgLocalIndicator({w:34,h:52, lit: active? d.prio:null, mini:true})}</g>
+          <line x1="0" y1="${ry-97}" x2="0" y2="${ry-83}" stroke="#38c5b5" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+    }
+    g+=`<g transform="translate(-23,${ry-83})">${svgButton({w:46,h:71, lit:active?d.prio:null, cancelFlash:active, dup:isDup&&simOn, mini:true, showHand:false, zones:simOn, cleaning})}</g>`;
+    const chip = isDup ? `⚠ ${btnId(d)} · dup addr` : `${btnId(d)} · a${d.addr}${d.aux?' · aux':''}${d.li===false?' · alone':''}`;
+    g+=chipSvg(0,ry+6+6*(sc-1), chip, PRIO[d.prio].color, null, sc);
+    if(d.aux){
+      g+=`<line x1="0" y1="${ry+23+17*(sc-1)}" x2="0" y2="${ry+42+17*(sc-1)}" stroke="#e8a40c" stroke-width="1.6" stroke-dasharray="4 3"/>
+          <circle cx="0" cy="${ry+52+17*(sc-1)}" r="${10*sc}" fill="#fff7e6" stroke="#e8a40c"/>
+          <text x="0" y="${ry+55.5+17*(sc-1)}" text-anchor="middle" font-size="${9.5*sc}" font-weight="700" fill="#a06a00">${AUX_SHORT[d.aux]||'AUX'}</text>`;
+    }
+    if(cleaning) g+=`<text x="0" y="${ry-156}" text-anchor="middle" font-size="${9.5*sc}" fill="#0d6f63" font-weight="700">CLEANING MODE</text>`;
+  } else {
+    const hi=highestPrio();
+    g+=`<g transform="translate(-35,${ry-72})">${svgSystemIndicator({w:70,h:55, lit:hi, mini:true})}</g>`;
+    g+=chipSvg(0,ry+6+6*(sc-1), `${siId(d)} · ${(d.loc||'staff area').slice(0,16)}`, hi? PRIO[hi].color:'#9fb2be', null, sc);
+  }
+  g+=`</g>`;
+  return g;
+}
+function highestPrio(){ const rank={red:3,yellow:2,green:1}; let hi=null;
+  sim.calls.forEach((v,uid)=>{ const d=state.devices.find(x=>x.uid===uid); if(d&&(!hi||rank[d.prio]>rank[hi])) hi=d.prio; });
+  return hi;
+}
+
+/* ---------- diagram interactions (click / drag / sim presses) ---------- */
+function bindDiagram(){
+  const svg=$('#dia'); if(!svg) return;
+  svg.addEventListener('pointerdown',e=>{
+    if(simOn) return;
+    const nd=e.target.closest('.nd'); if(!nd) return;
+    const uid=+nd.dataset.uid;
+    const m=/translate\(([-\d.]+)/.exec(nd.getAttribute('transform')||'translate(0,0)');
+    dragging={uid, sx:e.clientX, moved:false, g:nd, nx:m?+m[1]:0};
+    try{ nd.setPointerCapture(e.pointerId); }catch(_){}
+    nd.classList.add('dragging');
+  });
+  svg.addEventListener('pointermove',e=>{
+    if(!dragging) return;
+    const dx=e.clientX-dragging.sx;
+    if(Math.abs(dx)>3) dragging.moved=true;
+    dragging.g.style.transform=`translate(${dragging.nx+dx}px,0)`;
+  });
+  svg.addEventListener('pointerup',e=>{
+    if(!dragging) return;
+    const dx=e.clientX-dragging.sx, uid=dragging.uid, moved=dragging.moved;
+    dragging.g.style.transform=''; dragging.g.classList.remove('dragging');
+    dragging=null;
+    if(moved&&Math.abs(dx)>26){
+      const d=state.devices.find(x=>x.uid===uid);
+      const pids=portDevs(d.port);
+      const px=pids.map((x,i)=>X0+i*ADV_DIAG);
+      const rank=pids.indexOf(d);
+      const newX=px[rank]+dx;
+      let target=px.filter((x,i)=>i!==rank&&x<newX).length;
+      target=Math.max(0,Math.min(target,pids.length-1));
+      if(target!==rank){
+        const other=[...pids]; other.splice(rank,1); other.splice(target,0,d);
+        let k=0; state.devices=state.devices.map(x=> x.port===d.port ? other[k++] : x);
+        afterChange(); toast('Re-ordered on Bus '+d.port);
+      }
+    } else if(!moved){
+      const d=state.devices.find(x=>x.uid===uid); if(d) openSettings(uid);
+    }
+  });
+  svg.addEventListener('click',e=>{
+    if(!simOn) return;
+    const zc=e.target.closest('.z-cancel'), zcall=e.target.closest('.z-call');
+    const nd=e.target.closest('.nd'); if(!nd) return;
+    const uid=+nd.dataset.uid; const d=state.devices.find(x=>x.uid===uid); if(!d) return;
+    if(zc) cancelPress(d);
+    else if(zcall||d.type==='btn') pressCall(d);
+  });
+}
+
+/* ---------- settings drawer ---------- */
+function openSettings(uid){
+  selected=uid; renderSettings(); renderDiagram(); const card=$('#settings'); card.hidden=false;
+  try{card.scrollIntoView({block:'nearest'})}catch(e){}
+}
+function renderSettings(){
+  const card=$('#settings'); const body=$('#set-body'); const d=state.devices.find(x=>x.uid===selected);
+  if(!d){ card.hidden=true; return; }
+  $('#set-title').innerHTML = (d.type==='btn'? (d.li!==false?'ASSIST Button + Local Indicator':'ASSIST Button (alone)') : 'ASSIST System Indicator')+` <span class="badge navy" style="margin-left:6px">${devLabel(d)}</span>`;
+  const dial=Math.min(d.addr||0,9), hi=(d.addr||0)>=10;
+  body.innerHTML = d.type==='btn' ? `
+   <div class="row"><label>Location / label</label><input id="f-loc" value="${esc(d.loc)}"></div>
+   <div class="row"><label>Local indicator</label>
+     <div class="seg" id="f-li"><button data-k="1" class="${d.li!==false?'on':''}">With door light</button><button data-k="0" class="${d.li===false?'on':''}">Button only</button></div></div>
+   <div class="row"><label>Priority switch</label>
+     <div class="seg prio" id="f-prio">${Object.keys(PRIO).map(k=>`<button data-k="${k}" class="${d.prio===k?'on p-'+k:''}">${PRIO[k].name}</button>`).join('')}</div></div>
+   <div class="row"><label>Address (dial 0–9 + High/Low switch)</label>
+     <div class="dial-row"><select id="f-dial">${[0,1,2,3,4,5,6,7,8,9].map(i=>`<option ${i===dial%10?'selected':''}>${i}</option>`).join('')}</select>
+     <div class="seg" id="f-hl" style="flex:1"><button data-k="0" class="${!hi?'on':''}">Low (0–9)</button><button data-k="1" class="${hi?'on':''}">High (+10)</button></div></div>
+     <div style="font-size:11.5px;color:var(--steel);margin-top:5px">Effective address: <b>${d.addr}</b> — must be unique. ID: ${btnId(d)}</div></div>
+   <div class="row"><label>Auxiliary input (dry contact, N/O)</label>
+     <select id="f-aux">${Object.entries(AUX).map(([k,v])=>`<option value="${k}" ${d.aux===k?'selected':''}>${v}</option>`).join('')}</select></div>
+   <div class="row"><label>Bus port</label>
+     <div class="seg" id="f-port">${[1,2].map(p=>`<button data-k="${p}" class="${d.port===p?'on':''}">Bus ${p}</button>`).join('')}</div></div>
+   <div class="row"><label>Cable from previous device (m)</label><input id="f-seg" type="number" min="1" max="100" step="1" value="${d.seg}"></div>
+   <div class="row"><label>Notes (go to schedule)</label><input id="f-notes" value="${esc(d.notes)}" placeholder="e.g. steam area; gasket"></div>
+   <div class="foot-btns">
+     <button class="btn ghost sm" data-act="left">◀ Earlier</button>
+     <button class="btn ghost sm" data-act="right">Later ▶</button>
+     <button class="btn danger sm" data-act="del" style="margin-left:auto">Delete</button></div>`
+  : `
+   <div class="row"><label>Location / label</label><input id="f-loc" value="${esc(d.loc)}"></div>
+   <p style="font-size:12px;color:var(--steel)">System Indicators need no address — they respond to <b>every</b> call on the controller and always show the highest active priority.</p>
+   <div class="row"><label>Bus port</label>
+     <div class="seg" id="f-port">${[1,2].map(p=>`<button data-k="${p}" class="${d.port===p?'on':''}">Bus ${p}</button>`).join('')}</div></div>
+   <div class="row"><label>Cable from previous device (m)</label><input id="f-seg" type="number" min="1" max="100" step="1" value="${d.seg}"></div>
+   <div class="row"><label>Volume pot (rear)</label>
+     <div class="seg" id="f-vol">${['Quiet','Middle','Loud'].map((v,i)=>`<button data-k="${i}" class="${(d.vol??1)===i?'on':''}">${v}</button>`).join('')}</div></div>
+   <div class="row"><label>Notes</label><input id="f-notes" value="${esc(d.notes)}"></div>
+   <div class="foot-btns">
+     <button class="btn ghost sm" data-act="left">◀ Earlier</button>
+     <button class="btn ghost sm" data-act="right">Later ▶</button>
+     <button class="btn danger sm" data-act="del" style="margin-left:auto">Delete</button></div>`;
+  const upd=fn=>{fn(); afterChange();};
+  $('#f-loc').onchange=e=>upd(()=>d.loc=e.target.value);
+  $('#f-seg').onchange=e=>upd(()=>d.seg=Math.max(1,Math.min(200,+e.target.value||1)));
+  $('#f-notes').onchange=e=>upd(()=>d.notes=e.target.value);
+  if(d.type==='btn'){
+    $$('#f-li button').forEach(b=>b.onclick=()=>upd(()=>d.li=b.dataset.k==='1'));
+    $$('#f-prio button').forEach(b=>b.onclick=()=>upd(()=>d.prio=b.dataset.k));
+    $('#f-dial').onchange=e=>upd(()=>d.addr=(+e.target.value)+(d.addr>=10?10:0));
+    $$('#f-hl button').forEach(b=>b.onclick=()=>upd(()=>d.addr=(d.addr%10)+(b.dataset.k==='1'?10:0)));
+    $('#f-aux').onchange=e=>upd(()=>d.aux=e.target.value);
+  }
+  $$('#f-port button').forEach(b=>b.onclick=()=>{ setPort(d.uid,+b.dataset.k); });
+  $$('#f-vol button').forEach(b=>b.onclick=()=>upd(()=>{ d.vol=+b.dataset.k; toast('Volume pot → '+['Quiet','Middle','Loud'][d.vol]+(simOn?' (applies to live chimes)':'')); }));
+  $$('#settings .foot-btns button').forEach(b=>b.onclick=()=>{
+    const a=b.dataset.act;
+    if(a==='del'){ delDevice(d.uid); toast('Device removed'); }
+    if(a==='left') moveDevice(d.uid,-1);
+    if(a==='right') moveDevice(d.uid,1);
+  });
+}
+
+/* ---------- side panels ---------- */
+function renderTotals(){
+  const t=totals();
+  const meter=(v,max,unit)=>{ const pc=Math.min(100,v/max*100); const cls=v>max?'over':pc>85?'near':'';
+    return `<div class="meter"><i class="${cls}" style="width:${pc}%"></i></div><span class="mcap">${v} ${unit} / max ${max} ${unit}</span>`; };
+  $('#totals').innerHTML=`
+   <div class="tt"><span>Buttons + Local Indicators</span><b>${t.pairs}${t.solo?` <i>+${t.solo} alone</i>`:''}</b></div>
+   <div class="tt"><span>System Indicators</span><b>${t.sis}</b></div>
+   <div class="tt"><span>Bus 1 — cable</span><b>${t.len[1]} m</b>${meter(t.len[1],LIMITS.maxBusM,'m')}</div>
+   <div class="tt"><span>Bus 2 — cable</span><b>${t.len[2]} m</b>${meter(t.len[2],LIMITS.maxBusM,'m')}</div>
+   <div class="tt"><span>Bus 1 — worst-case load</span><b>${t.peak[1]} mA</b>${meter(t.peak[1],LIMITS.portAmps,'mA')}</div>
+   <div class="tt"><span>Bus 2 — worst-case load</span><b>${t.peak[2]} mA</b>${meter(t.peak[2],LIMITS.portAmps,'mA')}</div>
+   <div class="tt"><span>Idle draw (typ.)</span><b>~${t.idle[1]+t.idle[2]+PWR.ctrlIdle} mA</b></div>`;
+}
+
+function renderIssues(){
+  const iss=validate(); const errs=iss.filter(i=>i.sev==='error').length;
+  $('#issue-count').innerHTML = errs? `<span class="badge red">${errs} error${errs>1?'s':''}</span>` : `<span class="badge teal">OK</span>`;
+  $('#issues').innerHTML=iss.map(i=>`<div class="issue ${i.sev}"><span class="dot"></span><span>${i.msg}${i.ref?`<span class="ref">▸ ${i.ref}</span>`:''}</span></div>`).join('') || '<p style="font-size:13px;color:var(--mist)">No issues.</p>';
+
+}
+function renderCalls(){
+  const card=$('#calls-card');
+  if(!simOn){ card.hidden=true; return; } card.hidden=false;
+  const items=[...sim.calls.keys()].map(uid=>state.devices.find(d=>d.uid===uid)).filter(Boolean);
+  $('#calls').innerHTML= items.length? items.map(d=>`<div class="call-item">
+     <span class="lamp pill-${d.prio}"></span><b>${btnId(d)}</b><span style="color:var(--slate)">${esc(d.loc)}</span>
+     <button class="btn ghost sm" data-cancel="${d.uid}">Cancel</button></div>`).join('')
+     : '<p style="font-size:12.5px;color:var(--mist)">No active calls — click a big button on the diagram to raise one.</p>';
+  $$('#calls button[data-cancel]').forEach(b=>b.onclick=()=>cancelPress(state.devices.find(d=>d.uid===+b.dataset.cancel)));
+}
+
+/* ============================================================================
+   SIMULATION + AUDIO
+   ========================================================================== */
+function ac(){ if(!sim.ctx) sim.ctx=new (window.AudioContext||window.webkitAudioContext)();
+  if(sim.ctx.state==='suspended') sim.ctx.resume(); return sim.ctx; }
+const VOLF=[.25,.6,1];                       // Quiet / Middle / Loud — per-SI rear pot, drives chime level
+function volF(){ const sis=state.devices.filter(d=>d.type==='si');
+  return sis.length? Math.max(...sis.map(d=>VOLF[d.vol??1])) : VOLF[1]; }
+function note(f,delay=0,dur=.18,type='triangle',g=.09){
+  if(sim.muted) return; const c=ac(); const t=c.currentTime+delay; g=g*volF();
+  const o=c.createOscillator(), gn=c.createGain();
+  o.type=type; o.frequency.value=f;
+  gn.gain.setValueAtTime(0,t); gn.gain.linearRampToValueAtTime(g,t+.015); gn.gain.exponentialRampToValueAtTime(.0008,t+dur);
+  o.connect(gn).connect(c.destination); o.start(t); o.stop(t+dur+.05);
+}
+const SFX={
+  green:()=>{ note(830,0,.16); note(1046,.001,.2,'triangle',.05); },
+  yellow:()=>{ note(660,0,.11); note(880,.13,.13); },
+  yellow2:()=>{ note(660,0,.1); note(880,.12,.13); },
+  red:()=>{ note(990,0,.12,'square',.05); },
+  confirm:()=>{ note(1175,0,.09,'triangle',.07); note(1568,.08,.12,'triangle',.07); },
+  triple:()=>{ [659,784,988].forEach((f,i)=>note(f,i*.11,.1)); },
+  clean:()=>{ note(1319,0,.2,'sine',.07); },
+  exit:()=>{ [880,880,880].forEach((f,i)=>note(f,i*.25,.08,'sine',.06)); },
+  beep:()=>{ note(240,0,.08,'square',.04); },
+};
+const LOOPS={ green:{fn:SFX.green,ms:1800}, yellow:{fn:SFX.yellow2,ms:1200}, red:{fn:SFX.red,ms:560} };
+function ensureLoop(){
+  const hi=highestPrio();
+  if(sim.tonePrio===hi && hi) return;
+  clearInterval(sim.toneTimer); sim.tonePrio=hi;
+  if(hi){ const L=LOOPS[hi]; L.fn(); sim.toneTimer=setInterval(L.fn, L.ms); }
+  renderDiagram();
+}
+function pressCall(d){
+  if(d.type!=='btn') return;
+  const dup=dupAddrSet();
+  if(dup.uids.has(d.uid)){ SFX.beep(); toast('⚠ Duplicate address — this button faults instead of calling'); return; }
+  if(sim.cleaning.has(d.uid)){ toast('Cleaning mode — input suspended'); SFX.beep(); return; }
+  sim.calls.set(d.uid, Date.now()); SFX.confirm(); ensureLoop(); renderCalls(); renderDiagram();
+}
+function cancelPress(d){
+  if(d.type!=='btn') return;
+  const now=Date.now(), last=sim.lastCancel[d.uid]||[], seq=[...last,now].filter(t=>now-t<1300);
+  sim.lastCancel[d.uid]=seq;
+  if(seq.length>=3){ // cleaning mode
+    sim.cleaning.add(d.uid); sim.calls.delete(d.uid); SFX.clean(); ensureLoop(); renderCalls(); renderDiagram();
+    setTimeout(()=>{ sim.cleaning.delete(d.uid); SFX.exit(); if(simOn) renderDiagram(); toast('Cleaning mode ended — button re-enabled'); },10000);
+    toast('🧽 Cleaning mode for ~10 s — main button suspended'); return;
+  }
+  if(sim.calls.has(d.uid)){ sim.calls.delete(d.uid); SFX.triple(); ensureLoop(); renderCalls(); renderDiagram(); }
+  else toast('No active call to cancel');
+}
+function startSim(){
+  const errs=validate().filter(i=>i.sev==='error');
+  const dup=dupAddrSet();
+  const hard=errs.filter(e=>!dup.size || !e.msg.startsWith('Duplicate'));
+  if(hard.length){ toast('⚠ Fix the errors (see Rule checks) before simulating'); switchView('builder'); return; }
+  if(!state.devices.some(d=>d.type==='btn')){ toast('Add a Button first'); return; }
+  simOn=true; document.body.classList.add('sim');
+  selected=null; $('#settings').hidden=true; pendingAdd=null;
+  $('#simbar').classList.add('on'); $('#canvas-hint').textContent='Click the large circle on a Button to raise an alert';
+  const b=$('#sim-toggle'); b.textContent='■ Stop simulation'; b.classList.remove('teal'); b.classList.add('danger');
+  if(dup.size){ sim.beepTimer=setInterval(SFX.beep,700); toast('⚠ Duplicate addresses — those buttons fault (flash + beep); others still work'); }
+  renderDiagram(); renderCalls(); renderIssues();
+}
+function stopSim(){
+  simOn=false; document.body.classList.remove('sim');
+  sim.calls.clear(); sim.cleaning.clear(); clearInterval(sim.toneTimer); sim.tonePrio=null; clearInterval(sim.beepTimer);
+  $('#simbar').classList.remove('on'); $('#canvas-hint').textContent='Click a device to configure it · drag along the bus to re-order';
+  const b=$('#sim-toggle'); b.textContent='▶ Simulate alerts'; b.classList.add('teal'); b.classList.remove('danger');
+  renderDiagram(); renderCalls(); renderIssues();
+}
+
+/* ============================================================================
+   PRESETS & PERSISTENCE
+   ========================================================================== */
+const PRESETS={
+  wc: ()=>[ {type:'btn',addr:0,prio:'red',loc:'Accessible Toilet',seg:14,aux:'pullcord',notes:'Privacy + pull cord at floor level'},
+            {type:'si',loc:'Reception',seg:18} ],
+  clinic: ()=>[
+    {type:'btn',addr:0,prio:'green', loc:'Reception Desk',  port:1,seg:5,notes:'Information calls'},
+    {type:'btn',addr:1,prio:'yellow',loc:'Consult 1',       port:1,seg:8},
+    {type:'btn',addr:2,prio:'yellow',loc:'Consult 2',       port:1,seg:8},
+    {type:'btn',addr:3,prio:'red',   loc:'Therapy 1',       port:2,seg:6,aux:'socket',notes:'Steam area; gasket'},
+    {type:'btn',addr:4,prio:'green', loc:'Therapy 2',       port:2,seg:9,notes:'Steam area; gasket'},
+    {type:'btn',addr:5,prio:'yellow',loc:'Physio',          port:2,seg:7},
+    {type:'si',loc:'Staff Room',port:1,seg:12},
+    {type:'si',loc:'Office',   port:2,seg:11} ],
+  floor: ()=>{ const arr=[];
+    const A=['Stockroom','Loading bay','Dairy','Produce','Bakery','Butchery','Seafood','Till bank 1','Till bank 2','Till bank 3'];
+    A.forEach((loc,i)=>arr.push({type:'btn',addr:i,prio:i<2?'green':'yellow',loc,port:1,seg:7}));
+    const B=['Manager office','Staff room','First aid room','Toilets','Change rooms','Deli'];
+    B.forEach((loc,i)=>arr.push({type:'btn',addr:10+i,prio:i===3?'red':'yellow',loc,port:2,seg:6}));
+    arr.push({type:'si',loc:'Service desk',port:1,seg:9});
+    arr.push({type:'si',loc:'Manager office',port:2,seg:8});
+    return arr; },
+  fault: ()=>[ {type:'btn',addr:0,prio:'yellow',loc:'Room A',port:1,seg:6},
+               {type:'btn',addr:0,prio:'green', loc:'Room B',port:1,seg:6},
+               {type:'btn',addr:2,prio:'red',   loc:'Room C',port:1,seg:6},
+               {type:'si',loc:'Staff Room',port:1,seg:8} ],
+  overload: ()=>{ const arr=[];
+    for(let i=0;i<12;i++) arr.push({type:'btn',addr:i,prio:'yellow',loc:`Bay ${i+1}`,port:1,seg:6});
+    arr.push({type:'si',loc:'Office',port:1,seg:8});
+    return arr; },
+};
+function loadPreset(k){
+  const f=PRESETS[k]; if(!f) return;
+  state.devices=[]; state.uid=1;
+  f().forEach(d=>addDevice(d.type,d));
+  selected=null; $('#settings').hidden=true; pendingAdd=null;
+  afterChange(); toast(`Preset loaded: ${$('#preset').selectedOptions[0].text}`);
+}
+function afterChange(){
+  renderDiagram(); renderTotals(); renderIssues(); renderCalls(); if(selected!=null) renderSettings();
+  try{ localStorage.setItem(LS_KEY, JSON.stringify({devices:state.devices, uid:state.uid, name:state.name})); }catch(e){}
+}
+function saveLS(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({devices:state.devices, uid:state.uid, name:state.name})); }catch(e){} }
+function loadLS(){ try{ const raw=localStorage.getItem(LS_KEY); if(!raw) return false;
+  const o=JSON.parse(raw); if(!o.devices) return false;
+  state.devices=o.devices.map(d=>({...d, aux:d.aux||'', notes:d.notes||''})); state.uid=o.uid||state.devices.length+1; state.name=o.name||state.name;
+  return true; }catch(e){ return false; } }

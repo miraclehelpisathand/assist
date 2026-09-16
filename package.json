@@ -1,6 +1,6 @@
 {
   "name": "assist-explorer",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Single-file interactive guide, system builder and simulator for the Miracle Electronics ASSIST Notification System",
   "scripts": {

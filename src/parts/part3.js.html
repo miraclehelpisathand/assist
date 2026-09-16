@@ -3,6 +3,8 @@
    ========================================================================== */
 const LS_KEY='assist-explorer-v1';
 let state = { devices:[], uid:1, name:'My ASSIST system' };
+const DEFAULT_SITE='My ASSIST system';
+function siteName(){ const v=(state.name||'').trim(); return v||DEFAULT_SITE; }
 let simOn = false, selected = null, dragging = null;
 var pendingAdd = null;
 const sim = { calls:new Map(), cleaning:new Set(), lastCancel:{}, toneTimer:null, tonePrio:null, beepTimer:null, ctx:null, muted:false };

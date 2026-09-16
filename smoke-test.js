@@ -318,6 +318,45 @@ try {
   const saved = window.localStorage.getItem('assist-explorer-v1');
   T('localStorage saved', !!saved && JSON.parse(saved).devices.length === 8);
 
+  console.log('\n== iteration 13 \u2014 site name ==');
+  { const tb=[...document.querySelectorAll('#view-builder .toolbar > *')];
+    const iSite=tb.findIndex(e=>e.classList.contains('site-field'));
+    const iAdd=tb.findIndex(e=>e.id==='add-btn');
+    T('site field sits left of the add buttons', iSite===0 && iAdd>iSite, 'site@'+iSite+' add@'+iAdd);
+    const si=document.getElementById('site-name');
+    T('site input is a text field', !!si && si.tagName==='INPUT' && si.type==='text' && si.maxLength===72);
+    T('site input has a label', /Site name/.test(document.querySelector('#view-builder .site-field .lab').textContent));
+    T('placeholder points at the report', /report/.test(si.placeholder)); }
+  window.buildReport();
+  { const rows=[...document.querySelectorAll('#report-root .meta .mrow')];
+    T('report falls back to default site name', document.querySelector('#report-root .meta .site').textContent.trim()==='My ASSIST system');
+    T('prepared-with sits next to the site name', rows.length>=2 && /Prepared with ASSIST Explorer/.test(rows[0].textContent) && /My ASSIST system/.test(rows[0].textContent));
+    T('generated line sits below the name', rows.length>=2 && /Generated/.test(rows[1].textContent) && !/Prepared with/.test(rows[1].textContent));
+    T('no leftover single-line meta', !document.querySelector('#report-root .meta > span')); }
+  { const si=document.getElementById('site-name');
+    si.focus(); si.value='Riverside Care Home'; si.dispatchEvent(new window.Event('input',{bubbles:true}));
+    T('typed name reaches the report live', /Riverside Care Home/.test(document.querySelector('#report-root .meta .site').textContent));
+    T('default words replaced in the report', document.querySelector('#report-root .meta .site').textContent.trim()==='Riverside Care Home');
+    T('site name persists to localStorage', JSON.parse(window.localStorage.getItem('assist-explorer-v1')).name==='Riverside Care Home');
+    window.buildReport();
+    T('name survives a report rebuild', /Riverside Care Home/.test(document.querySelector('#report-root .meta .site').textContent));
+    si.value='   '; si.dispatchEvent(new window.Event('input',{bubbles:true})); si.blur();
+    T('blank falls back in the report', document.querySelector('#report-root .meta .site').textContent.trim()==='My ASSIST system');
+    T('blank restores the field on blur', si.value==='My ASSIST system', si.value); }
+
+  { const si=document.getElementById('site-name');
+    si.dispatchEvent(new window.FocusEvent('focus'));
+    T('focus selects the prefilled default', si.selectionStart===0 && si.selectionEnd===si.value.length); }
+
+  { const si=document.getElementById('site-name');
+    T('site tooltip does not overclaim the CSV', !/CSV/.test(si.title) && /Project Report/.test(si.title), si.title);
+    T('builder lede mentions the site step', /Name the site/.test(document.querySelector('#view-builder .lede').textContent)); }
+
+  { const kids=[...document.querySelectorAll('#view-builder .toolbar > *')];
+    const brk=document.querySelector('#view-builder .toolbar .sep-break');
+    T('toolbar breaks after the add trio', !!brk && kids.indexOf(brk)===kids.indexOf(document.getElementById('add-si'))+1);
+    T('break rule only on narrow screens', /@media \(max-width:1520px\)\{\.toolbar \.sep-break\{width:100%/.test(cssTxt)); }
+
   console.log('\n== fault-only sim allowed ==');
   window.loadPreset('fault');
   window.switchView('builder');

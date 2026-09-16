@@ -223,7 +223,7 @@ function buildReport(){
    <img class="rep-logo" src="${MIRACLE_LOGO}" alt="Miracle Electronics">
    <div style="display:flex;align-items:center;gap:14px;border-bottom:3px solid var(--teal);padding-bottom:14px">
      <div style="flex:1"><h2 style="margin:0;font-size:22px;border:0;padding:0">ASSIST Notification System — Project Design Report</h2>
-     <div class="meta"><span><b>${esc(state.name)}</b></span><span>Generated ${new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'})}</span><span>Prepared with ASSIST Explorer</span></div></div>
+     <div class="meta"><div class="mrow"><span class="site">${esc(siteName())}</span><span>Prepared with ASSIST Explorer</span></div><div class="mrow"><span>Generated ${new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'})}</span></div></div></div>
    </div>
    <h2>1 · System summary</h2>
    <p style="font-size:13.5px;color:var(--slate)">
@@ -304,6 +304,13 @@ function init(){
   $('#sim-clear').onclick=()=>{ sim.calls.clear(); sim.cleaning.clear(); clearInterval(sim.toneTimer); sim.tonePrio=null; ensureLoop(); renderCalls(); };
   $('#sim-mute').onclick=()=>{ sim.muted=!sim.muted; $('#sim-mute').textContent=sim.muted?'🔊 Unmute tones':'🔇 Mute tones'; };
   $('#preset').onchange=e=>{ if(e.target.value){ loadPreset(e.target.value); e.target.selectedIndex=0; } };
+  const siteIn=$('#site-name');
+  siteIn.value=siteName();
+  const syncSite=()=>{ if($('#view-report').classList.contains('on')) buildReport(); };
+  siteIn.onfocus=()=>siteIn.select(); /* prefilled default — start typing to replace it */
+  siteIn.oninput=()=>{ state.name=siteIn.value; saveLS(); syncSite(); };
+  siteIn.onblur=()=>{ if(!siteIn.value.trim()){ state.name=DEFAULT_SITE; siteIn.value=DEFAULT_SITE; saveLS(); syncSite(); } };
+  siteIn.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); siteIn.blur(); toast('Site name set: '+siteName()); } };
   $('#rep-print').onclick=()=>{ buildReport(); const v=$('#view-report'); v.classList.add('printing');
     const restore=()=>v.classList.remove('printing');
     setTimeout(restore,300); window.onafterprint=restore; window.print(); };

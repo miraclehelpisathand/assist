@@ -13,9 +13,9 @@ GitHub Pages, an intranet share, a USB stick, or as an emailed attachment.
 | Tab | What it does |
 |---|---|
 | **Overview** | How ASSIST works: components, priorities, call flow, hero wiring-topology diagram |
-| **Build & Simulate** | Add Buttons (alone or with Local Indicators) and System Indicators on a live wiring diagram, configure each device in a modal, watch rule checks, cable/power budgets and the A4 project report update live; press ▶ Simulate to raise real priority calls with tones |
+| **Build & Simulate** | Name the site, then add Buttons (alone or with Local Indicators) and System Indicators on a live wiring diagram, configure each device in a modal, watch rule checks, cable/power budgets and the A4 project report update live; press ▶ Simulate to raise real priority calls with tones |
 | **Installer Guide** | Mounting, cabling rules, terminal wiring diagrams, configuration, tools checklist, troubleshooting — distilled from the Installer Manual |
-| **Project Report** | Print/PDF-ready A4 report: summary, BOM, device schedule, rule-check status, assumptions, signature lines and Annex A (the wiring diagram on its own landscape page) |
+| **Project Report** | Print/PDF-ready A4 report: your site name and the preparation line under the title, then summary, BOM, device schedule, rule-check status, assumptions, signature lines and Annex A (the wiring diagram on its own landscape page) |
 
 ## Screenshots
 
@@ -38,7 +38,7 @@ src/parts/          ← build sources
   part2.js.html       data model, brand content, SVG artwork library
   part3.js.html       builder state, wiring-diagram renderer, validation, simulation
   part4.js.html       installer content, report/BOM/CSV, app shell
-smoke-test.js       ← 149-assertion headless test-suite (jsdom) exercising the real app code
+smoke-test.js       ← 168-assertion headless test-suite (jsdom) exercising the real app code
 build.sh            ← concatenates src/parts into index.html
 assets/             ← logo source PNG (also embedded base64 in index.html)
 docs/screenshots/   ← README images
@@ -49,7 +49,7 @@ docs/screenshots/   ← README images
 ```bash
 npm install        # only jsdom needed for the tests
 ./build.sh         # rebuild index.html from src/parts
-npm test           # run the smoke suite (should report 149 passed, 0 failed)
+npm test           # run the smoke suite (should report 168 passed, 0 failed)
 ```
 
 ## Publishing on GitHub

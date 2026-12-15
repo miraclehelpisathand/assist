@@ -13,7 +13,7 @@ const pad2 = n => String(n).padStart(2,'0');
 const esc = s => String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- doc-derived constants ---------- */
-const LIMITS = { maxTotal:20, maxPerPort:11, recPerPort:10, maxBusM:100, portAmps:2000, siSoftCap:2 };
+const LIMITS = { maxTotal:20, maxPerPort:11, maxBusM:100, portAmps:2000, siSoftCap:2 };
 const PWR    = { btnIdle:15, btnAvg:35, btnPeak:90, liAct:20, siIdle:20, siPeak:120, ctrlIdle:15 };
 const PRIO   = {
   green : { name:'Green — Low',    tone:'Slow repeating single chime',           color:'#1e9e50', css:'g', dome:'gDomeGreen',  glow:'gGlowGreen'  },
@@ -24,8 +24,8 @@ const AUX_SHORT = { pullcord:'PC', socket:'SP', wet:'WB' };
 const AUX_RPT   = { pullcord:'Pull cord (PC)', socket:'Socket plate (SP)', wet:'Wet button (WB)' };
 const AUX = {
   ''        : 'None',
-  'pullcord': 'Pull cord (C3‑CPCL‑PULL‑G/R)',
-  'socket'  : 'CareCall socket plate (C3‑CPCL‑SOCKET)',
+  'pullcord': 'Pull cord (PULLCORD‑G/R)',
+  'socket'  : 'CareCall socket plate (CL‑SOCKET)',
   'wet'     : 'Wet-environment button (C4‑CPCL‑PB‑WA)',
 };
 const ADV_DIAG = 152;      // px spacing between schematic nodes
@@ -250,16 +250,16 @@ function svgControllerPorts(o={}){
    ========================================================================== */
 const COMPONENTS = [
   { key:'ctrl', code:'AS-CB-1', name:'ASSIST System Controller',
-    desc:'The head-end. Powers and manages everything — status LEDs, two 3-position bus ports, and a 12 VDC input.',
+    desc:'Powers and manages everything — status LEDs, two 3-position bus ports, and a 12 VDC input.',
     specs:[['Connected devices','20 Button/LI pairs + 2 System Indicators'],['Power out','12 VDC · 2 A per bus channel'],['Size','146 × 68 × 40 mm'],['Weight','125 g']] },
   { key:'btn', code:'AS-CP-1', name:'ASSIST Button',
-    desc:'Press to call, small button to cancel. Backlight shows the priority; addressable 0–19; dry-contact auxiliary input.',
+    desc:'Big Button to call, small button to cancel. Selectable priority (backlit colour), addressable 0–19; dry-contact auxiliary input.',
     specs:[['Backlight','3 colours, switch selectable'],['Power','15 mA idle · 90 mA peak*'],['Addressing','Rotary 0–9 + High/Low'],['Size','75 × 116 × 30 mm']] },
   { key:'li', code:'AS-CP-1', name:'ASSIST Local Indicator',
-    desc:'Wired one-to-one to its Button (not on the bus). Lights above the door in the button’s priority colour until it is cancelled.',
+    desc:'Wired one-to-one to its Button (not on the bus). Lights above the door in a single selected colour until it is cancelled.',
     specs:[['Light','3-colour dome, wiring selected'],['Connection','2-wire drop from Button'],['Power','20 mA active'],['Size','75 × 116 × 30 mm']] },
   { key:'si', code:'AS-ILS-1', name:'ASSIST System Indicator',
-    desc:'Annunciator for all active calls. Dome + chimes take the highest active priority; volume adjustable on the rear pot.',
+    desc:'Announces all active calls with the highest priority shown by colour and chimes; volume adjustable.',
     specs:[['Sound','~80 dB @ 1 ft (max)'],['Idle / peak','20 mA / 120 mA'],['Size','147 × 116 × 42 mm'],['Weight','200 g']] },
 ];
 function renderComponentCards(){
@@ -278,10 +278,10 @@ function renderComponentCards(){
 }
 const FLOW = [
   {t:'Press the Button',d:'A hand presses the large centre button. A momentary chime confirms the call and the backlight flashes brighter.',i:'<circle cx="26" cy="26" r="20" fill="none" stroke="#0081b1" stroke-width="2.5"/><circle cx="26" cy="26" r="9" fill="#e12e2e"/><path d="M26 16 v-6" stroke="#e12e2e" stroke-width="2.5"/>'},
-  {t:'Local Indicator lights',d:'The indicator wired to that button glows in the priority colour, right outside the room — so responders know where.',i:'<circle cx="26" cy="20" r="11" fill="#f2b01e"/><path d="M10 44 h32 M26 31 v13" stroke="#5d7380" stroke-width="2.5" stroke-linecap="round"/>'},
-  {t:'System Indicators announce',d:'Every System Indicator on the controller lights and sounds the priority tone. If several calls are active, Red wins.',i:'<path d="M14 34 a14 14 0 0 1 24 0" fill="#e12e2e"/><path d="M6 24 q4 -8 0 -14 M46 24 q-4 -8 0 -14" stroke="#0081b1" stroke-width="2.5" fill="none" stroke-linecap="round"/>'},
+  {t:'Local Indicator lights',d:'The indicator wired to that button glows in the chosen colour, right outside the room, so responders know where to go.',i:'<circle cx="26" cy="20" r="11" fill="#f2b01e"/><path d="M10 44 h32 M26 31 v13" stroke="#5d7380" stroke-width="2.5" stroke-linecap="round"/>'},
+  {t:'System Indicators announce',d:'Every System Indicator on the controller indicates the priority with light and sound. If several calls are active, the highest priority wins.',i:'<path d="M14 34 a14 14 0 0 1 24 0" fill="#e12e2e"/><path d="M6 24 q4 -8 0 -14 M46 24 q-4 -8 0 -14" stroke="#0081b1" stroke-width="2.5" fill="none" stroke-linecap="round"/>'},
   {t:'Respond & attend',d:'Staff respond to the tone, locate the room via the Local Indicator, and attend to the person.',i:'<circle cx="20" cy="18" r="7" fill="none" stroke="#0081b1" stroke-width="2.5"/><path d="M8 44 c0-9 6-14 12-14 s12 5 12 14" fill="none" stroke="#0081b1" stroke-width="2.5"/><path d="M38 26 l4 4 8-9" stroke="#1e9e50" stroke-width="3" fill="none" stroke-linecap="round"/>'},
-  {t:'Cancel at the button',d:'A press of the small cancel button resets everything — a triple tone confirms, and all lights go out.',i:'<circle cx="26" cy="26" r="20" fill="none" stroke="#adb5b7" stroke-width="2.5" stroke-dasharray="4 4"/><path d="M18 26 l6 6 11-13" stroke="#1e9e50" stroke-width="3" fill="none" stroke-linecap="round"/>'},
+  {t:'Cancel at the button',d:'A press of the small cancel button resets the local call without affecting any other calls on the system.',i:'<circle cx="26" cy="26" r="20" fill="none" stroke="#adb5b7" stroke-width="2.5" stroke-dasharray="4 4"/><path d="M18 26 l6 6 11-13" stroke="#1e9e50" stroke-width="3" fill="none" stroke-linecap="round"/>'},
 ];
 function renderFlow(){
   $('#flow-steps').innerHTML = FLOW.map(f=>`<div class="step">
@@ -292,13 +292,13 @@ function renderUseCases(){ $('#use-cases').innerHTML = USECASES.map(u=>`<span cl
 const FAQ = [
   ['What is the ASSIST Notification System?','A compact, hard-wired alert and signalling system for smaller facilities that don’t need a full nurse-call platform. Users raise Green (Low), Yellow (Medium) or Red (High) priority notifications from buttons; indicators give visual and audible annunciation.'],
   ['What is the minimum system?','1 × ASSIST System Controller (AS-CB-1) plus 1 × ASSIST Button with its Local Indicator (AS-CP-1). System Indicators (AS-ILS-1) are recommended for staffed areas.'],
-  ['How many devices fit on one controller?','Up to 20 Buttons with Local Indicators, and up to 2 System Indicators, shared across two bus ports. The Installer Manual allows a maximum of 11 devices on any one port (split 10/10 when fully loaded).'],
-  ['How do I raise and cancel an alert?','Press the large centre button — it lights in the priority colour, and connected indicators activate. Press the small cancel button to reset; a triple tone confirms cancellation.'],
-  ['What is Cleaning Mode?','Triple-press the cancel button. The button flashes, its main activation is suspended for around 5–10 seconds (Quick Guide states ~5 s, Installer Manual ~10 s), then countdown tones sound as it exits.'],
-  ['What cable do I need?','4-core, 0.44 mm² or equivalent. Tree/daisy-chain topology, backbone no longer than 100 m. Local Indicators and auxiliary devices wire directly to Buttons — not onto the bus.'],
-  ['How are buttons addressed?','Each button needs a unique address 0–19: rotary dial sets 0–9 and a Low/High switch adds +10. Two buttons on the same address flash red-green and beep.'],
-  ['How loud are System Indicators?','About 80 dB at 1 ft at maximum, adjustable with the rear volume pot. Minimum setting is very quiet, but not silent.'],
-  ['Can extra devices trigger calls?','Yes — every button has a dry-contact auxiliary input (normally open) for pull cords, socket plates or wet-area buttons. It can also reset the notification.'],
+  ['How many devices fit on one controller?','Up to 20 Buttons with Local Indicators, and up to 2 System Indicators, shared across two bus ports. The Installer Manual allows a maximum of 11 devices on any one port.'],
+  ['How do I raise and cancel an alert?','Press the large centre button, it lights in the priority colour, and connected indicators activate. Press the small cancel button to reset; a triple tone confirms cancellation.'],
+  ['What is Cleaning Mode?','Triple-press the cancel button. The button flashes, its main activation is suspended for around 5 to 10 seconds, then countdown tones sound as it exits.'],
+  ['What cable do I need?','4-core, 0.44 mm² or equivalent. Tree/daisy-chain topology, backbone no longer than 100 m. Local Indicators and auxiliary devices connect with 2 cores directly to Buttons, not onto the bus.'],
+  ['How are buttons addressed?','Each button needs a unique address set from 0 to 19 to avoid confusion: a rotary dial sets 0 to 9 and a Low/High switch adds +10. Two buttons set with the same address will flash red-green and beep to highlight an issue.'],
+  ['How loud are System Indicators?','About 80 dB at 1 ft at maximum, adjustable to very quiet, but never silent.'],
+  ['Can extra devices trigger calls?','Yes, every button has a dry-contact auxiliary input (normally open) for pull cords, socket plates or wet-area buttons. It can also reset the notification.'],
   ['Do I need backup power?','Not required, but the Controller’s power adapter can be fed from a UPS if backup is desired. Label the adapter “do not switch off”.'],
 ];
 function renderFAQ(){

@@ -184,14 +184,21 @@ try {
   T('footer has two columns', (()=>{const g=document.querySelector('footer .foot-grid'); return !!g && g.children.length===2})());
   T('footer resources lists gone', !/Official resources/.test(document.body.innerHTML) && !/Data sheets/.test(document.body.innerHTML));
   T('footer support column', /Support/.test(document.querySelector('footer .foot-grid').children[1].textContent) && /0800 806 472/.test(document.querySelector('footer .foot-grid').children[1].textContent));
-  T('new tagline in footer', /An official, indicative interactive way[^<]*ASSIST Notification System/.test(document.querySelector('footer .foot-grid').children[0].textContent));
+  T('footer tagline trimmed', /An interactive way[^<]*ASSIST Notification System/.test(document.querySelector('footer .foot-grid').children[0].textContent));
   T('fan-made text gone', !/Fan-made|fan-made|unofficial|Unofficial/.test(document.body.innerHTML.replace(/<script>[\s\S]*<\/script>/,'')) || !/unofficial/.test(document.body.textContent));
-  T('hero disc says official indicative', /An official, indicative learning and pre-planning tool/.test(document.body.textContent));
+  T('hero disc drops the lead sentence', !/An official, indicative learning/.test(document.querySelector('.disc').textContent));
+  T('hero disc keeps sources + install warning', /^Content summarised from Miracle Electronics[\s\S]*TEC.SD.00178[\s\S]*TEC.SD.00179[\s\S]*Always install to the official documentation\.\s*$/.test(document.querySelector('.disc').textContent.replace(/\s+/g,' ')));
+  T('four-part lede drops escalating', /announce it to staff with lights and chimes\./.test(document.querySelector('#components .lede').textContent.replace(/\s+/g,' ')));
+  { const d=[...document.querySelectorAll('#comp-cards .cmp-card, #comp-cards > *')].map(c=>c.textContent.replace(/\s+/g,' ')).join(' | ');
+    T('ctrl copy updated', /Powers and manages everything . status LEDs, two 3-position bus ports, and a 12 VDC input\./.test(d) && !/head-end/.test(d));
+    T('button copy updated', /Big Button to call, small button to cancel\. Selectable priority \(backlit colour\), addressable 0.19; dry-contact auxiliary input\./.test(d));
+    T('li copy updated', /Lights above the door in a single selected colour until it is cancelled\./.test(d) && !/priority colour/.test(d));
+    T('si copy updated', /Announces all active calls with the highest priority shown by colour and chimes; volume adjustable\./.test(d) && !/Annunciator/.test(d)); }
   window.buildReport();
   { const rr=document.querySelector('#report-root').innerHTML;
     T('report page-1 has logo', /<img class="rep-logo" src="data:image\/png;base64,/.test(rr));
     T('report meta drops unofficial', !/\(unofficial\)/.test(rr) && /Prepared with ASSIST Explorer</.test(rr));
-    T('assumptions reworded', /official, indicative pre-planning tool/.test(rr) && !/fan-made/.test(rr));
+    T('assumptions reworded', /a pre-planning tool built on the published ASSIST documentation/.test(rr) && !/fan-made/.test(rr));
     T('bom qty cells nowrap class', /<td class="qtyc">/.test(rr));
     const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('');
     T('qty nowrap css rule', /td\.qtyc[^}]*white-space:nowrap/.test(css.replace(/\.report td\.qtyc,\.report th\.qtyc\{white-space:nowrap\}/,'.report td.qtyc{white-space:nowrap}')) || /qtyc\{white-space:nowrap\}/.test(css));
@@ -200,7 +207,7 @@ try {
 
   console.log('\n== iteration 11 \u2014 flat toolbar, tidy diagram, installer, TM ==');
   T('no ASSIST trademark claim', !/ASSIST\u2122/.test(document.body.innerHTML));
-  T('footer TM reworded', /Miracle Electronics\u00ae is a trademark of its owner/.test(document.body.textContent));
+  T('trademark claim removed', !/trademark/i.test(document.body.textContent) && !document.body.innerHTML.includes('Miracle Electronics\u00ae'));
   { const tb=document.querySelector('#view-builder .toolbar'); const ids=[...tb.children].map(c=>c.id||'');
     T('toolbar has flat add trio', ids.includes('add-btn')&&ids.includes('add-btn-li')&&ids.includes('add-si')&&!ids.includes('btn-menu-wrap'));
     T('menu css gone', !/\.menu-pop\{/.test(cssTxt));
@@ -229,14 +236,18 @@ try {
   { window.buildReport();
     const rr = document.querySelector('#report-root').innerHTML;
     T('section 3 is Device schedule', /3 \u00b7 Device schedule/.test(rr) && !/Install schedule/.test(rr));
-    T('headings 2-5 carry brk class', (rr.match(/<h2 class="brk">/g)||[]).length === 4);
+    T('headings 2-5 flow (no forced page break)', !/class="brk"/.test(rr) && (rr.match(/<h2/g)||[]).length === 7);
     T('installer example renamed too', /Example device schedule/.test(document.getElementById('installer-root').innerHTML));
     T('csv filename device-schedule', window.reportCSV.toString().includes('assist-device-schedule.csv'));
     T('aux abbreviation in rows', window.schedRows().some(r=>r.aux==='Socket plate (SP)') || window.schedRows().every(r=>r.aux==='\u2014'));
     T('pullcord abbr in wc preset rows', (()=>{ window.loadPreset('wc'); const rs=window.schedRows(); window.loadPreset('clinic'); return rs.some(r=>r.aux==='Pull cord (PC)'); })());
     const css2=[...document.querySelectorAll('style')].map(x=>x.textContent).join('');
     T('sign gap doubled', /\.report \.sign\{[^}]*gap:60px/.test(css2));
-    T('print: heading page-break rule', /h2\.brk\{break-before:page/.test(css2));
+    T('print: no forced page per heading', !/h2\.brk\{break-before:page/.test(css2) && !/page-break-before:always/.test(css2));
+    T('print: table headers repeat across pages', /\.report table thead\{display:table-header-group/.test(css2) && /thead\{display:table-header-group\}/.test(css2));
+    T('print: rows not split across pages', /\.report table tr\{break-inside:avoid/.test(css2));
+    T('report tables carry thead + tbody', (()=>{ const t=[...document.querySelectorAll('#report-root table')]; return t.length===2 && t.every(x=>x.querySelector('thead tr th') && x.querySelector('tbody tr td')); })());
+    T('installer tables carry thead + tbody', (()=>{ const t=[...document.querySelectorAll('#installer-root table')]; return t.length===4 && t.every(x=>x.querySelector('thead tr th') && x.querySelector('tbody tr td')); })());
     T('print: orphan-heading guard', /\.report h2\{break-after:avoid/.test(css2));
     T('print: sign stays together', /\.report \.sign\{break-inside:avoid\}/.test(css2)); }
   { const ih = document.getElementById('installer-root').innerHTML;
@@ -317,6 +328,96 @@ try {
   window.afterChange();
   const saved = window.localStorage.getItem('assist-explorer-v1');
   T('localStorage saved', !!saved && JSON.parse(saved).devices.length === 8);
+
+  console.log('\n== iteration 14 \u2014 copy + mobile images ==');
+  T('hero art no longer hidden on phones', !/\.hero-art\{display:none\}/.test(cssTxt) && !!document.querySelector('#hero-art svg'));
+  T('narrow hero art rule present', /@media \(max-width:820px\)\{[\s\S]*\.hero-art\{min-height:0/.test(cssTxt));
+  T('canvas height fits short screens', /\.diagram-wrap\{height:min\(520px,72vh\);/.test(cssTxt));
+  T('sticky header slims on short screens', /@media \(max-height:480px\)\{[\s\S]*\.brand small\{display:none\}/.test(cssTxt));
+  T('wire cards stack on short screens', /@media\(max-width:900px\)\{\.wire-grid\{grid-template-columns:1fr\}\}/.test(cssTxt) && !!document.querySelector('#installer-root .wire-grid'));
+  T('canvas min-height also capped', /\.diagram-wrap\{height:min\(520px,72vh\); min-height:min\(420px,60vh\)\}/.test(cssTxt));
+  T('installer tables scroll, not clip', document.querySelectorAll('#installer-root .tbl:not(.tbl-scroll)').length===0);
+  window.buildReport();
+  T('report tables all wrapped for narrow screens', document.querySelectorAll('#report-root > table').length===0 && document.querySelectorAll('#report-root .tbl-scroll > table').length>=2);
+
+  console.log('\n== iteration 16 \u2014 dashes + wrapping ==');
+  { const bt=document.body.textContent.replace(/\s+/g,' ');
+    T('hero p uses comma', /for smaller facilities, no server racks/.test(bt));
+    T('flow note uses comma', /reacts to all calls, displaying only the highest priority/.test(bt));
+    T('red-yellow note uses comma', /until the Red call is cancelled, then Yellow takes over/.test(bt));
+    T('footer disc uses comma', /found in the published documentation, this is a learning and pre-planning aid/.test(bt));
+    T('installer intro uses comma', /turning the design into terminations, follow the official documents/.test(bt));
+    window.buildReport();
+    const rr=document.querySelector('#report-root').textContent.replace(/\s+/g,' ');
+    T('report disclaimer uses comma', /generated by ASSIST Explorer, a pre-planning tool built on the published ASSIST documentation/.test(rr));
+    { const solo=window.addDevice('btn',{li:false}); window.buildReport();
+      const rr2=document.querySelector('#report-root').textContent.replace(/\s+/g,' ');
+      T('BOM solo-button line uses comma', /ASSIST Button, local indicator not fitted/.test(rr2));
+      window.delDevice(solo.uid); }
+    T('cabling bullets use commas', /or branch at junctions, every junction must stay accessible/.test(bt) && /Maintain a wiring convention, industry-standard colours/.test(bt)); }
+  { const h=document.body.innerHTML;
+    T('priority label pairs keep the dash', h.includes('Green \u2014 Low') && h.includes('Yellow \u2014 Medium') && h.includes('Red \u2014 High'));
+    T('report title keeps the dash', h.includes('ASSIST Notification System \u2014 Project Design Report'));
+    T('totals labels keep the dash', /Bus 1 \u2014 cable|Bus 2 \u2014 worst-case load/.test(h));
+    T('contact line untouched, copyright reworded', h.includes('Miracle Electronics \u2014 NZ 0800 806 472') && /\u00a9 2026 Miracle Electronics\. Content transcribed/.test(document.body.textContent.replace(/\s+/g,' ')));
+    T('config label pairs untouched', /<b>Address dial<\/b> \u2014 sets 0\u20139/.test(h) && /<b>Priority switch<\/b> \u2014 Green \/ Yellow \/ Red/.test(h));
+    T('source comments not rewritten', h.includes('// m \u2014 planning assumption') && h.includes('Loud \u2014 per-SI rear pot'));
+    T('customer wording kept its dash', /Powers and manages everything \u2014 status LEDs/.test(h)); }
+  { const h=document.body.innerHTML, bt=document.body.textContent.replace(/\s+/g,' ');
+    T('good-to-know bullets use commas', /dry-contact accessories<\/b>, pull cords, socket plates/.test(h) && /for <b>cleaning mode<\/b>, no false alarms/.test(h));
+    T('modal address hint uses comma', h.includes('<b>${d.addr}</b>, must be unique')); }
+  { const h=document.body.innerHTML;
+    T('socket-plate code is CL-SOCKET', h.includes('CareCall socket plate (CL\u2011SOCKET)') && h.includes('<td>CL-SOCKET</td>'));
+    T('old C3-CPCL-SOCKET code gone everywhere', !/C3[\u2011-]CPCL[\u2011-]SOCKET/.test(h));
+    T('pull-cord code is PULLCORD-G/R', h.includes('Pull cord (PULLCORD\u2011G/R)') && h.includes('<td>PULLCORD-G/R</td>') && !/C3[\u2011-]CPCL[\u2011-]PULL/.test(h));
+    T('wet-area + gasket codes unchanged', /C4[\u2011-]CPCL[\u2011-]PB[\u2011-]WA/.test(h) && h.includes('PLA20753')); }
+  console.log('\n== iteration 18 \u2014 logo plate, hero note, codes ==');
+  { const logoCss = (cssTxt.match(/\.brand \.logo\{[^}]*\}/g)||[]);
+    T('logo plate uses content-box so the artwork is 34px tall', /\.brand \.logo\{[^}]*box-sizing:content-box[^}]*height:34px/.test(cssTxt));
+    T('logo padding is equal on all sides', logoCss.some(c=>/padding:6px\b/.test(c)) && !/padding:5px 11px/.test(cssTxt));
+    T('logo plate radius + contain set', /border-radius:10px/.test(cssTxt) && /object-fit:contain/.test(cssTxt));
+    T('compact logo equally padded', /\.brand \.logo\{height:26px; padding:4px\}/.test(cssTxt)); }
+  { const d=document.querySelector('.disc');
+    T('hero source note is one source line', (d.ownerDocument.defaultView.getComputedStyle(d).whiteSpace!=='pre-line') && !/\n\s*\n/.test(d.innerHTML));
+    T('hero source note wraps greedily', /\.disc\{text-wrap:normal\}/.test(cssTxt));
+    T('source note reads as one sentence block', /^Content summarised from Miracle Electronics ASSIST product data sheets, Quick Guide \(TEC\u2011SD\u201100178\) and Installer Manual \(TEC\u2011SD\u201100179\)\. Always install to the official documentation\.$/.test(d.textContent.replace(/\s+/g,' ').trim())); }
+  { const d=document.querySelector('.disc'), cs=window.getComputedStyle(d);
+    T('hero note actually renders at 12px', parseFloat(cs.fontSize)===12, cs.fontSize);
+    T('doc codes welded to their names', d.textContent.includes('Guide\u00a0(TEC\u2011SD\u201100178)') && d.textContent.includes('Manual\u00a0(TEC\u2011SD\u201100179)'));
+    T('hero note keeps the welded codes in source', /Guide\u00a0\(TEC\u2011SD\u201100178\) and Installer Manual\u00a0\(TEC\u2011SD\u201100179\)\./.test(d.innerHTML.replace(/&nbsp;/g,'\u00a0'))); }
+  T('hero paragraphs use the full grid track', /\.hero p\{color:#b9d9ee; font-size:16\.5px; max-width:100%\}/.test(cssTxt));
+  T('zebra striping moved to tbody', /tbody tr:nth-child\(odd\) td\{background:var\(--card-2\)\}/.test(cssTxt) && !/tr:nth-child\(even\) td\{background/.test(cssTxt));
+
+  T('lede cap raised to available room', /max-width:min\(1000px,100%\)/.test(cssTxt));
+  T('widow and heading balance control present', /text-wrap:pretty/.test(cssTxt) && /text-wrap:balance/.test(cssTxt));
+
+  console.log('\n== iteration 15 — copy + sourcing ==');
+  T('tabs stay on one line in short landscape', /\.tabs\{flex-wrap:nowrap; overflow-x:auto/.test(cssTxt));
+  T('no official-indicative wording left', !/official,\s*indicative/i.test(document.body.innerHTML) && !/official,\s*indicative/i.test(document.querySelector('meta[name=description]').content));
+  { const st=[...document.querySelectorAll('#flow-steps .step p')].map(p=>p.textContent.replace(/\s+/g,' ')).join(' | ');
+    T('flow: local indicator wording', /glows in the chosen colour, right outside the room, so responders know where to go\./.test(st));
+    T('flow: system indicator wording', /indicates the priority with light and sound\. If several calls are active, the highest priority wins\./.test(st));
+    T('flow: cancel wording', /resets the local call without affecting any other calls on the system\./.test(st) && !/resets everything/.test(st)); }
+  { const pl=document.querySelector('#view-overview .lede.wide');
+    T('priority lede reworded and full width', !!pl && /\.lede\.wide\{max-width:none\}/.test(cssTxt)
+      && /the chime pattern, responders know the urgency before they arrive\./.test(pl.textContent.replace(/\s+/g,' ')) && !/— responders/.test(pl.textContent)); }
+  { const warn=[...document.querySelectorAll('#view-overview .note.warn')].find(n=>/If Red and Yellow calls are both active/.test(n.textContent));
+    const nxt=warn ? warn.nextElementSibling : null;
+    T('area-usage note banner added under the warn note', !!nxt && /Priorities could also be used to identify a general area, Green for .Boys., Yellow for .Girls. and Red for .Accessible. restroom for example\./.test(nxt.textContent.replace(/\s+/g,' '))); }
+  { const f=document.querySelector('#faq').textContent.replace(/\s+/g,' ');
+    T('faq: device count trimmed', /maximum of 11 devices on any one port\./.test(f) && !/10\/10/.test(f));
+    T('faq: cleaning mode reworded', /suspended for around 5 to 10 seconds, then countdown tones sound as it exits\./.test(f) && !/Quick Guide states/.test(f));
+    T('faq: cable reworded', /connect with 2 cores directly to Buttons, not onto the bus\./.test(f) && !/wire directly to Buttons/.test(f));
+    T('faq: addressing reworded', /unique address set from 0 to 19 to avoid confusion: a rotary dial sets 0 to 9/.test(f) && /will flash red-green and beep to highlight an issue\./.test(f));
+    T('faq: loudness reworded', /adjustable to very quiet, but never silent\./.test(f) && !/rear volume pot/.test(f)); }
+  { const inst=document.querySelector('#installer-root').textContent.replace(/\s+/g,' ');
+    T('cabling rule: invented 10+10 removed', /Max 11 devices per port \(Buttons-with-Indicator and System Indicators combined\)/.test(inst) && !/10\+10/.test(inst));
+    T('cabling rule: backbone bullet trimmed', /Backbone ≤ 100 m total per bus/.test(inst) && !/heavier cable/.test(inst));
+    T('cabling rule: shared-LI caveat kept and attributed', /Multiple buttons may share one Local Indicator, each still needs its own address\./.test(inst) && /Installer Manual §3\.3 adds: only where they are set to the same priority/.test(inst)); }
+  window.buildReport();
+  { const rr=document.querySelector('#report-root').textContent.replace(/\s+/g,' ');
+    T('report assumptions: limits reworded', /maximum 11 devices per bus port/.test(rr) && !/10\+10/.test(rr)); }
+  T('rule-check no longer cites a made-up split', !/recPerPort/.test(document.body.innerHTML) && !/Keep to 10 per port/.test(document.body.innerHTML) && /at the documented maximum of \$\{LIMITS\.maxPerPort\} per port/.test(document.body.innerHTML));
 
   console.log('\n== iteration 13 \u2014 site name ==');
   { const tb=[...document.querySelectorAll('#view-builder .toolbar > *')];

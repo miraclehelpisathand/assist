@@ -19,7 +19,7 @@ function renderInstaller(){
     ['ASSIST Button won’t power up','Check terminations · check for short-circuits · ensure controller port is not overloaded'],
     ['Button flashing red-green and beeping','Duplicate address. Use the dial + High/Low switch to set an unoccupied address'],
     ['Local Indicator not illuminating','Check terminations · check for short-circuits'],
-    ['Local Indicator wrong colour','Re-terminate at the Local Indicator — use the correct colour terminal (Red / Yellow / Green)'],
+    ['Local Indicator wrong colour','Re-terminate at the Local Indicator, use the correct colour terminal (Red / Yellow / Green)'],
     ['System Indicator not responding','Check terminations & shorts at the indicator and related button; confirm unique button address'],
     ['System Indicator won’t reset','A button was disconnected while active. Power-cycle the controller ~10 s to clear stuck alerts'],
     ['System Indicator flashing red-yellow','Short between bus and power (12 V/GND). Check terminations at all bus devices'],
@@ -41,18 +41,18 @@ function renderInstaller(){
      <h3>🧵 Cabling rules</h3>
      <ul style="font-size:13.5px;color:var(--slate);margin-left:18px">
        <li><b>4-core 0.44 mm²</b> or equivalent for all bus cabling</li>
-       <li><b>Tree topology:</b> daisy-chain loop-in/loop-out, or branch at junctions — every junction must stay accessible to servicepeople</li>
-       <li>Backbone <b>≤ 100 m</b> total per bus (longer runs possible with heavier cable — confirm)</li>
-       <li><b>Max 11 devices per port</b> (Buttons-with-Indicator and System Indicators combined); keep to <b>10+10</b> at full 20-device load</li>
+       <li><b>Tree topology:</b> daisy-chain loop-in/loop-out, or branch at junctions, every junction must stay accessible to servicepeople</li>
+       <li>Backbone <b>≤ 100 m</b> total per bus</li>
+       <li><b>Max 11 devices per port</b> (Buttons-with-Indicator and System Indicators combined)</li>
        <li>Local Indicator &amp; auxiliary wiring <b>downlinks from the Button</b>, off-bus</li>
-       <li>Multiple buttons may share one Local Indicator only if set to the <b>same priority</b> — each still needs its own address</li>
-       <li>Maintain a wiring convention — industry-standard colours for V+ / V−</li>
+       <li>Multiple buttons may share one Local Indicator, each still needs its own address. (Installer Manual §3.3 adds: only where they are set to the <b>same priority</b>.)</li>
+       <li>Maintain a wiring convention, industry-standard colours for V+ / V−</li>
      </ul>
-     <div class="note" style="margin-bottom:0">💡 Junction boxes can preserve overall cable length — branch instead of long single runs.</div>
+     <div class="note" style="margin-bottom:0">💡 Junction boxes can preserve overall cable length, branch instead of long single runs.</div>
    </div>
   </div>
 
-  <div class="grid g2" style="align-items:stretch;margin-top:16px">
+  <div class="grid g2 wire-grid" style="align-items:stretch;margin-top:16px">
    <div class="wire-demo">
     <h3>🔌 Bus wiring (3-position terminal)</h3>
     <svg viewBox="0 0 460 168">
@@ -74,8 +74,8 @@ function renderInstaller(){
       <path d="M236 66 C 236 112, 404 112, 404 66" stroke="#e8eef2" stroke-width="3" fill="none" opacity=".85"/>
       <path d="M258 66 C 258 118, 426 118, 426 66" stroke="#35c3f0" stroke-width="3" fill="none" opacity=".85"/>
       <rect x="296" y="76" width="52" height="20" rx="6" fill="#e8eef2" opacity=".92"/><text x="322" y="90" font-size="8.5" fill="#31536d" text-anchor="middle" font-weight="700">BUTTON</text>
-      <text x="230" y="136" font-size="10.5" fill="#cfe9fb" text-anchor="middle">Every bus device: IN → OUT — one continuous chain back to a controller port.</text>
-      <text x="230" y="152" font-size="10" fill="#7fa5bd" text-anchor="middle"><tspan fill="#f66">+</tspan> (12 V) · <tspan fill="#e8eef2">D</tspan> (data) · <tspan fill="#35c3f0">−</tspan> (0 V) — keep one colour convention site-wide</text>
+      <text x="230" y="136" font-size="10.5" fill="#cfe9fb" text-anchor="middle">Every bus device: IN → OUT, one continuous chain back to a controller port.</text>
+      <text x="230" y="152" font-size="10" fill="#7fa5bd" text-anchor="middle"><tspan fill="#f66">+</tspan> (12 V) · <tspan fill="#e8eef2">D</tspan> (data) · <tspan fill="#35c3f0">−</tspan> (0 V), keep one colour convention site-wide</text>
     </svg>
    </div>
    <div class="wire-demo">
@@ -95,7 +95,7 @@ function renderInstaller(){
       <text x="230" y="136" font-size="10.5" fill="#cfe9fb" text-anchor="middle">− plus the ONE colour wire matching the button’s priority switch.</text>
       <text x="230" y="152" font-size="10" fill="#7fa5bd" text-anchor="middle">Red / Green / Yellow at the light decide which alert colour lights up.</text>
     </svg>
-    <p class="cap">Local Indicators respond to one priority only — a mismatched wire = wrong colour (Troubleshooting #4). Indicator connector: small screwdriver ≤ 2.1 mm.</p>
+    <p class="cap">Local Indicators respond to one priority only, a mismatched wire = wrong colour (Troubleshooting #4). Indicator connector: small screwdriver ≤ 2.1 mm.</p>
    </div>
   </div>
 
@@ -116,16 +116,16 @@ function renderInstaller(){
    <div class="card" style="padding:20px">
      <h3>🔔 System Indicator configuration</h3>
      <ul style="font-size:13.5px;color:var(--slate);margin-left:20px;line-height:2">
-       <li><b>Volume pot</b> on rear — 2.1 mm slot screwdriver; clockwise = louder</li>
-       <li>Minimum setting is <b>very quiet — not silent</b></li>
+       <li><b>Volume pot</b> on rear, 2.1 mm slot screwdriver; clockwise = louder</li>
+       <li>Minimum setting is <b>very quiet, not silent</b></li>
        <li>Speakers pre-wired on supply</li>
-       <li>~80 dB at 1 ft max — check with the customer before fixing</li>
+       <li>~80 dB at 1 ft max, check with the customer before fixing</li>
      </ul>
      <h3 style="margin-top:14px">🚦 Controller LEDs</h3>
-     <table><tr><th>LED</th><th>Meaning</th></tr>
+     <table><thead><tr><th>LED</th><th>Meaning</th></tr></thead><tbody>
       <tr><td><b style="color:#1e9e50">Power</b></td><td>Green = powered</td></tr>
       <tr><td><b style="color:#1e9e50">Status</b></td><td>Flashing green = bus comms established</td></tr>
-      <tr><td><b style="color:#e12e2e">Fault</b></td><td>Red = bus port overloaded</td></tr></table>
+      <tr><td><b style="color:#e12e2e">Fault</b></td><td>Red = bus port overloaded</td></tr></tbody></table>
    </div>
   </div>
 
@@ -136,12 +136,12 @@ function renderInstaller(){
 
   <div class="card" style="padding:20px;margin-top:16px">
     <h3>🧾 Example device schedule</h3>
-    <p style="font-size:13px;color:var(--slate);margin-bottom:10px">Every installation needs one. Your <b>Project Report</b> tab generates one automatically — this is the manual’s worked example for a small wellness clinic:</p>
+    <p style="font-size:13px;color:var(--slate);margin-bottom:10px">Every installation needs one. Your <b>Project Report</b> tab generates one automatically, this is the manual’s worked example for a small wellness clinic:</p>
     <div class="tbl tbl-scroll"><table>
-      <tr><th>Device ID</th><th>Address</th><th>Location</th><th>Port</th><th>Notes</th><th>Test</th></tr>
+      <thead><tr><th>Device ID</th><th>Address</th><th>Location</th><th>Port</th><th>Notes</th><th>Test</th></tr></thead><tbody>
       ${sched.map(r=>`<tr><td><b>${r[0]}</b> · ${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>□</td></tr>`).join('')}
       <tr><td colspan="6" style="font-size:12px;color:var(--steel)">Auxiliaries are scheduled against the Button they wire to (e.g. AUX-01 → CP-03), not the bus.</td></tr>
-    </table></div>
+    </tbody></table></div>
   </div>
 
   <div class="grid g2" style="align-items:stretch;margin-top:16px">
@@ -154,31 +154,31 @@ function renderInstaller(){
    <div class="col2">
     <div class="card" style="padding:20px">
      <h3>✅ Compatible products</h3>
-     <div class="tbl"><table>
-       <tr><th>Code</th><th>Description</th></tr>
-       <tr><td>C3-CPCL-SOCKET</td><td>CareCall Socket Plate, pull-out alarm configurable</td></tr>
-       <tr><td>C3-CPCL-PULL-G/R</td><td>CareCall Universal Pull Cord, green or red</td></tr>
+     <div class="tbl tbl-scroll"><table>
+       <thead><tr><th>Code</th><th>Description</th></tr></thead><tbody>
+       <tr><td>CL-SOCKET</td><td>CareCall Socket Plate, pull-out alarm configurable</td></tr>
+       <tr><td>PULLCORD-G/R</td><td>CareCall Universal Pull Cord, green or red</td></tr>
        <tr><td>C4-CPCL-PB-WA</td><td>CareCall4 Wet-Environment Button</td></tr>
        <tr><td>PLA20753</td><td>Clipsal 2000 Gasket (wet/steam areas)</td></tr>
-     </table></div>
+     </tbody></table></div>
      <p style="font-size:12px;color:var(--steel);margin-top:8px">Aux inputs are Normally Open; combine with relays for normally-closed circuits. When unsure, contact Miracle Electronics support.</p>
     </div>
     <div class="card" style="padding:20px">
      <h3>📐 Full technical specifications</h3>
-     <div class="tbl"><table>
-      <tr><th>Parameter</th><th>Controller AS-CB-1</th><th>Button AS-CP-1</th><th>System Ind. AS-ILS-1</th></tr>
+     <div class="tbl tbl-scroll"><table>
+      <thead><tr><th>Parameter</th><th>Controller AS-CB-1</th><th>Button AS-CP-1</th><th>System Ind. AS-ILS-1</th></tr></thead><tbody>
       <tr><td>Power</td><td>8–14 VDC input · 12 VDC 2 A out/channel</td><td>12 VDC nominal</td><td>12 VDC nominal</td></tr>
       <tr><td>Consumption</td><td>15 mA idle</td><td>15 idle / 35 avg / 90 peak mA</td><td>20 idle / 120 peak mA</td></tr>
       <tr><td>Size</td><td>146×68×40 mm</td><td>75×116×30 mm</td><td>147×116×42 mm</td></tr>
       <tr><td>Weight</td><td>125 g</td><td>75 g</td><td>200 g</td></tr>
       <tr><td>Key connectors</td><td>Barrel 5.5×2.1 · 2× bus 3-pos</td><td>Bus 3-pos · LI 2-pos · Aux 3-pos</td><td>Bus 4-pos (3 used)</td></tr>
-     </table></div>
+     </tbody></table></div>
      <p style="font-size:12px;color:var(--steel);margin-top:8px">Local Indicator: 20 mA active · 75×116×30 mm · 50 g · 4-pos button connector (2 used). Mounting flange (controller): 133×44 mm, Ø4.8 mm.</p>
     </div>
    </div>
   </div>`;
   $$('#tools input').forEach(i=>i.onchange=()=>{ const done=$$('#tools input').filter(x=>x.checked).length;
-    toast(done===12?'🧰 Full kit checked — go get the job done':`${done}/12 tools ticked`); });
+    toast(done===12?'🧰 Full kit checked, go get the job done':`${done}/12 tools ticked`); });
 }
 
 /* ============================================================================
@@ -193,7 +193,7 @@ function bom(){
     rows:[
       ['AS-CB-1','ASSIST System Controller',1,'12 VDC 2 A/channel · 2 bus ports'],
       ['AS-CP-1','ASSIST Button + Local Indicator (packed set)',t.pairs,'Addressable 0–19 · 3-priority switch'],
-      ...(t.solo?[['AS-CP-1·NI','ASSIST Button — local indicator not fitted',t.solo,'Specify at order time · no door light drop needed']]:[]),
+      ...(t.solo?[['AS-CP-1·NI','ASSIST Button, local indicator not fitted',t.solo,'Specify at order time · no door light drop needed']]:[]),
       ['AS-ILS-1','ASSIST System Indicator',t.sis,'~80 dB adjustable · dome + chimes'],
       ['CABLE','4-core 0.44 mm² bus cable',`${cableBus} m`,`Bus runs ${m.a}+${m.b} m incl. 10% spare (est.)`],
       ['CABLE-2','Local Indicator drop allowance',`${liAllow} m`,`${LI_ALLOWANCE} m × ${t.pairs} paired buttons (${t.solo} buttons without a light)`],
@@ -211,7 +211,7 @@ function schedRows(){
   return rows;
 }
 function diagramForReport(){
-  if(!state.devices.length) return '<p style="font-size:13px;color:var(--steel)">No devices yet — the wiring diagram will appear here on its own page in print/PDF.</p>';
+  if(!state.devices.length) return '<p style="font-size:13px;color:var(--steel)">No devices yet, the wiring diagram will appear here on its own page in print/PDF.</p>';
   // render the live diagram at 1.62x: labels, chips and pills scale together so nothing collides on paper
   let str=diagramSVG(1.62).replace(' id="dia"','').replace(/ width="[\d.]+" height="[\d.]+"/,'');
   str=str.replace('<svg ','<svg preserveAspectRatio="xMidYMid meet" ');
@@ -231,22 +231,22 @@ function buildReport(){
      Bus 1: ${t.len[1]} m / ${portDevs(1).length} devices · Bus 2: ${t.len[2]} m / ${portDevs(2).length} devices.
      Worst-case per-channel draw: ${t.peak[1]} mA / ${t.peak[2]} mA (2 A limit).
      Cable: 4-core 0.44 mm², tree topology, 12 VDC.</p>
-   <h2 class="brk">2 · Bill of materials</h2>
-   <table><tr><th>Code</th><th>Description</th><th class="qtyc">Qty</th><th>Notes</th></tr>
-   ${b.rows.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td class="qtyc">${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</table>
-   <h2 class="brk">3 · Device schedule</h2>
+   <h2>2 · Bill of materials</h2>
+   <div class="tbl-scroll"><table><thead><tr><th>Code</th><th>Description</th><th class="qtyc">Qty</th><th>Notes</th></tr></thead><tbody>
+   ${b.rows.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td class="qtyc">${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</tbody></table></div>
+   <h2>3 · Device schedule</h2>
    <div class="tbl-scroll"><table>
-   <tr><th>Device ID</th><th>Type</th><th>Addr</th><th>Location</th><th>Port</th><th>Priority</th><th>Aux</th><th>Seg. (m)</th><th>Notes</th><th>Test</th></tr>
+   <thead><tr><th>Device ID</th><th>Type</th><th>Addr</th><th>Location</th><th>Port</th><th>Priority</th><th>Aux</th><th>Seg. (m)</th><th>Notes</th><th>Test</th></tr></thead><tbody>
    ${rows.map(r=>`<tr><td><b>${r.id}</b></td><td>${r.dev}</td><td>${r.addr}</td><td>${esc(r.loc)}</td><td>${r.port}</td><td>${r.dev.startsWith('Button')? r.prio.split(' —')[0]:'—'}</td><td>${r.aux}</td><td>${r.seg}</td><td>${esc(r.notes)}</td><td>□</td></tr>`).join('')||'<tr><td colspan="10">No devices yet.</td></tr>'}
-   </table></div>
-   <h2 class="brk">4 · Rule-check status</h2>
+   </tbody></table></div>
+   <h2>4 · Rule-check status</h2>
    ${iss.length? `<ul style="font-size:13px;color:var(--slate);margin-left:18px">${iss.map(i=>`<li><b>[${i.sev.toUpperCase()}]</b> ${i.msg}</li>`).join('')}</ul>`:'<p style="font-size:13px">No checks ran.</p>'}
-   <h2 class="brk">5 · Assumptions &amp; disclaimers</h2>
+   <h2>5 · Assumptions &amp; disclaimers</h2>
    <ul class="small" style="font-size:12px;color:var(--steel);margin-left:18px">
     <li>Local-indicator drop allowance of ${LI_ALLOWANCE} m per paired button is a planning assumption, not from manufacturer documentation; buttons ordered without a light need no drop.</li>
     <li>Cable quantities include 10% spare on bus runs; verify by measuring the building.</li>
-    <li>Device limits follow the Installer Manual (11 per port max, 10+10 recommended at full load) and product page (20 devices + 2 System Indicators per controller).</li>
-    <li>This report is generated by ASSIST Explorer — an official, indicative pre-planning tool built on the published ASSIST documentation (v1.01). Confirm all details against current Miracle Electronics documentation and support before quoting or installing.</li>
+    <li>Device limits follow the Installer Manual (maximum 11 devices per bus port) and product page (20 devices + 2 System Indicators per controller).</li>
+    <li>This report is generated by ASSIST Explorer, a pre-planning tool built on the published ASSIST documentation (v1.01). Confirm all details against current Miracle Electronics documentation and support before quoting or installing.</li>
    </ul>
    <div class="sign"><div>Prepared by / date</div><div>Reviewed &amp; accepted / date</div></div>
    <div class="rep-annex">
@@ -288,9 +288,9 @@ function init(){
   $$('#tabs button').forEach(b=>b.onclick=()=>switchView(b.dataset.v));
   $('#cta-build').onclick=()=>switchView('builder');
   $('#cta-demo').onclick=()=>{ if(simOn) stopSim(); switchView('builder'); if(!state.devices.length) loadPreset('clinic'); startSim(); };
-  function closeSettings(){ if(pendingAdd!=null){ const dd=state.devices.find(x=>x.uid===pendingAdd); const lbl=dd?devLabel(dd):'device'; pendingAdd=null; delDevice(dd?dd.uid:-1); toast('Cancelled — '+lbl+' removed'); } selected=null; $('#settings').hidden=true; renderDiagram(); renderTotals(); renderIssues(); }
+  function closeSettings(){ if(pendingAdd!=null){ const dd=state.devices.find(x=>x.uid===pendingAdd); const lbl=dd?devLabel(dd):'device'; pendingAdd=null; delDevice(dd?dd.uid:-1); toast('Cancelled, '+lbl+' removed'); } selected=null; $('#settings').hidden=true; renderDiagram(); renderTotals(); renderIssues(); }
   function addBtnWithCfg(li){ const d=addDevice('btn',{li}); pendingAdd=d.uid; openSettings(d.uid);
-    toast(li? 'Button + Local Indicator added — configure it below' : 'Button added — choose its settings below'); }
+    toast(li? 'Button + Local Indicator added, configure it below' : 'Button added, choose its settings below'); }
   $('#add-btn').onclick=()=>addBtnWithCfg(false);
   $('#add-btn-li').onclick=()=>addBtnWithCfg(true);
   

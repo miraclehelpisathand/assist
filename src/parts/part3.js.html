@@ -49,23 +49,23 @@ function validate(){
   const iss=[]; const devs=state.devices;
   const btns=devs.filter(d=>d.type==='btn'), sis=devs.filter(d=>d.type==='si');
   if(!devs.length) return [{sev:'info',msg:'Empty project. Add a Button + Local Indicator to start, or load a preset.',ref:'Quick Guide'}];
-  if(!btns.length) iss.push({sev:'warn',msg:'No Buttons yet — the minimum working system is Controller + 1 Button with Local Indicator.',ref:'Quick Guide §Overview'});
+  if(!btns.length) iss.push({sev:'warn',msg:'No Buttons yet, the minimum working system is Controller + 1 Button with Local Indicator.',ref:'Quick Guide §Overview'});
   if(devs.length>LIMITS.maxTotal) iss.push({sev:'error',msg:`${devs.length} devices exceeds the controller limit of ${LIMITS.maxTotal}.`,ref:'Controller PDS · Installer Manual §3.3'});
   for(const p of [1,2]){
     const list=portDevs(p), n=list.length, len=list.reduce((a,d)=>a+(+d.seg||0),0);
     const bN=list.filter(d=>d.type==='btn').length, sN=list.filter(d=>d.type==='si').length;
     if(n>LIMITS.maxPerPort) iss.push({sev:'error',msg:`Bus port ${p}: ${n} devices exceeds the maximum of ${LIMITS.maxPerPort} per port.`,ref:'Installer Manual §3.3'});
-    else if(n>LIMITS.recPerPort) iss.push({sev:'warn',msg:`Bus port ${p}: ${n} devices. Keep to 10 per port when the system is fully loaded (10 + 10).`,ref:'Quick Guide FAQ'});
+    else if(n===LIMITS.maxPerPort) iss.push({sev:'warn',msg:`Bus port ${p}: ${n} devices, at the documented maximum of ${LIMITS.maxPerPort} per port. Move devices to the other port to add more.`,ref:'Installer Manual §3.3'});
     if(len>LIMITS.maxBusM) iss.push({sev:'error',msg:`Bus port ${p}: ${len} m of cable exceeds the 100 m backbone limit.`,ref:'Installer Manual §3.3'});
     const peak=bN*PWR.btnPeak+sN*PWR.siPeak;
     if(peak>LIMITS.portAmps) iss.push({sev:'error',msg:`Bus port ${p}: worst-case draw ${peak} mA exceeds the 2 A channel (fault LED would light).`,ref:'Controller PDS · Troubleshooting 8'});
     else if(peak>LIMITS.portAmps*.8) iss.push({sev:'warn',msg:`Bus port ${p}: peak draw ${peak} mA is close to the 2 A channel rating.`,ref:'Controller PDS'});
   }
-  if(sis.length>LIMITS.siSoftCap) iss.push({sev:'warn',msg:`${sis.length} System Indicators — the product page states up to ${LIMITS.siSoftCap} per controller. Contact Miracle support to confirm larger counts.`,ref:'ASSIST product table · Installer Guide §3.2'});
+  if(sis.length>LIMITS.siSoftCap) iss.push({sev:'warn',msg:`${sis.length} System Indicators, the product page states up to ${LIMITS.siSoftCap} per controller. Contact Miracle support to confirm larger counts.`,ref:'ASSIST product table · Installer Guide §3.2'});
   // duplicate addresses
   const dup = dupAddrSet();
   if(dup.size) iss.push({sev:'error',msg:`Duplicate Button address(es): ${dup.list.join(', ')}. Those buttons flash red-green and beep.`,ref:'Installer Manual §6 · Troubleshooting 2'});
-  if(btns.length&&!sis.length) iss.push({sev:'info',msg:'No System Indicator — calls will only light Local Indicators. Add an AS-ILS-1 in a staffed area for audible annunciation.',ref:'Installer Guide §3.2'});
+  if(btns.length&&!sis.length) iss.push({sev:'info',msg:'No System Indicator, calls will only light Local Indicators. Add an AS-ILS-1 in a staffed area for audible annunciation.',ref:'Installer Guide §3.2'});
   if(!iss.some(i=>i.sev==='error')&&btns.length) iss.push({sev:'info',msg:'✔ Design is valid. Press “▶ Simulate alerts” and click a button to see a live call.',ref:''});
   return iss;
 }
@@ -258,7 +258,7 @@ function renderSettings(){
    <div class="row"><label>Address (dial 0–9 + High/Low switch)</label>
      <div class="dial-row"><select id="f-dial">${[0,1,2,3,4,5,6,7,8,9].map(i=>`<option ${i===dial%10?'selected':''}>${i}</option>`).join('')}</select>
      <div class="seg" id="f-hl" style="flex:1"><button data-k="0" class="${!hi?'on':''}">Low (0–9)</button><button data-k="1" class="${hi?'on':''}">High (+10)</button></div></div>
-     <div style="font-size:11.5px;color:var(--steel);margin-top:5px">Effective address: <b>${d.addr}</b> — must be unique. ID: ${btnId(d)}</div></div>
+     <div style="font-size:11.5px;color:var(--steel);margin-top:5px">Effective address: <b>${d.addr}</b>, must be unique. ID: ${btnId(d)}</div></div>
    <div class="row"><label>Auxiliary input (dry contact, N/O)</label>
      <select id="f-aux">${Object.entries(AUX).map(([k,v])=>`<option value="${k}" ${d.aux===k?'selected':''}>${v}</option>`).join('')}</select></div>
    <div class="row"><label>Bus port</label>
@@ -271,7 +271,7 @@ function renderSettings(){
      <button class="btn danger sm" data-act="del" style="margin-left:auto">Delete</button></div>`
   : `
    <div class="row"><label>Location / label</label><input id="f-loc" value="${esc(d.loc)}"></div>
-   <p style="font-size:12px;color:var(--steel)">System Indicators need no address — they respond to <b>every</b> call on the controller and always show the highest active priority.</p>
+   <p style="font-size:12px;color:var(--steel)">System Indicators need no address, they respond to <b>every</b> call on the controller and always show the highest active priority.</p>
    <div class="row"><label>Bus port</label>
      <div class="seg" id="f-port">${[1,2].map(p=>`<button data-k="${p}" class="${d.port===p?'on':''}">Bus ${p}</button>`).join('')}</div></div>
    <div class="row"><label>Cable from previous device (m)</label><input id="f-seg" type="number" min="1" max="100" step="1" value="${d.seg}"></div>
@@ -331,7 +331,7 @@ function renderCalls(){
   $('#calls').innerHTML= items.length? items.map(d=>`<div class="call-item">
      <span class="lamp pill-${d.prio}"></span><b>${btnId(d)}</b><span style="color:var(--slate)">${esc(d.loc)}</span>
      <button class="btn ghost sm" data-cancel="${d.uid}">Cancel</button></div>`).join('')
-     : '<p style="font-size:12.5px;color:var(--mist)">No active calls — click a big button on the diagram to raise one.</p>';
+     : '<p style="font-size:12.5px;color:var(--mist)">No active calls, click a big button on the diagram to raise one.</p>';
   $$('#calls button[data-cancel]').forEach(b=>b.onclick=()=>cancelPress(state.devices.find(d=>d.uid===+b.dataset.cancel)));
 }
 
@@ -372,8 +372,8 @@ function ensureLoop(){
 function pressCall(d){
   if(d.type!=='btn') return;
   const dup=dupAddrSet();
-  if(dup.uids.has(d.uid)){ SFX.beep(); toast('⚠ Duplicate address — this button faults instead of calling'); return; }
-  if(sim.cleaning.has(d.uid)){ toast('Cleaning mode — input suspended'); SFX.beep(); return; }
+  if(dup.uids.has(d.uid)){ SFX.beep(); toast('⚠ Duplicate address, this button faults instead of calling'); return; }
+  if(sim.cleaning.has(d.uid)){ toast('Cleaning mode, input suspended'); SFX.beep(); return; }
   sim.calls.set(d.uid, Date.now()); SFX.confirm(); ensureLoop(); renderCalls(); renderDiagram();
 }
 function cancelPress(d){
@@ -382,8 +382,8 @@ function cancelPress(d){
   sim.lastCancel[d.uid]=seq;
   if(seq.length>=3){ // cleaning mode
     sim.cleaning.add(d.uid); sim.calls.delete(d.uid); SFX.clean(); ensureLoop(); renderCalls(); renderDiagram();
-    setTimeout(()=>{ sim.cleaning.delete(d.uid); SFX.exit(); if(simOn) renderDiagram(); toast('Cleaning mode ended — button re-enabled'); },10000);
-    toast('🧽 Cleaning mode for ~10 s — main button suspended'); return;
+    setTimeout(()=>{ sim.cleaning.delete(d.uid); SFX.exit(); if(simOn) renderDiagram(); toast('Cleaning mode ended, button re-enabled'); },10000);
+    toast('🧽 Cleaning mode for ~10 s, main button suspended'); return;
   }
   if(sim.calls.has(d.uid)){ sim.calls.delete(d.uid); SFX.triple(); ensureLoop(); renderCalls(); renderDiagram(); }
   else toast('No active call to cancel');
@@ -398,7 +398,7 @@ function startSim(){
   selected=null; $('#settings').hidden=true; pendingAdd=null;
   $('#simbar').classList.add('on'); $('#canvas-hint').textContent='Click the large circle on a Button to raise an alert';
   const b=$('#sim-toggle'); b.textContent='■ Stop simulation'; b.classList.remove('teal'); b.classList.add('danger');
-  if(dup.size){ sim.beepTimer=setInterval(SFX.beep,700); toast('⚠ Duplicate addresses — those buttons fault (flash + beep); others still work'); }
+  if(dup.size){ sim.beepTimer=setInterval(SFX.beep,700); toast('⚠ Duplicate addresses, those buttons fault (flash + beep); others still work'); }
   renderDiagram(); renderCalls(); renderIssues();
 }
 function stopSim(){

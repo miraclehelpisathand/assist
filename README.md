@@ -29,6 +29,15 @@ GitHub Pages, an intranet share, a USB stick, or as an emailed attachment.
 
 *Every screenshot above was captured from the `index.html` in this repository, so it always matches the code.*
 
+## On a phone
+
+The layout is desktop-first, so **landscape is the orientation to use** — in landscape the hero topology
+diagram, the live wiring diagram, the terminal wiring cards and the Annex A preview all fit the screen, and
+any table wider than the display (bill of materials, device schedule, specifications) scrolls sideways
+instead of being cut off. Portrait works as well, it just scrolls more.
+
+![Builder on a phone in landscape](docs/screenshots/mobile-landscape.png)
+
 ## Repository layout
 
 ```
@@ -38,7 +47,7 @@ src/parts/          ← build sources
   part2.js.html       data model, brand content, SVG artwork library
   part3.js.html       builder state, wiring-diagram renderer, validation, simulation
   part4.js.html       installer content, report/BOM/CSV, app shell
-smoke-test.js       ← 168-assertion headless test-suite (jsdom) exercising the real app code
+smoke-test.js       ← 238-assertion headless test-suite (jsdom) exercising the real app code
 build.sh            ← concatenates src/parts into index.html
 assets/             ← logo source PNG (also embedded base64 in index.html)
 docs/screenshots/   ← README images
@@ -49,7 +58,7 @@ docs/screenshots/   ← README images
 ```bash
 npm install        # only jsdom needed for the tests
 ./build.sh         # rebuild index.html from src/parts
-npm test           # run the smoke suite (should report 168 passed, 0 failed)
+npm test           # run the smoke suite (should report 238 passed, 0 failed)
 ```
 
 ## Publishing on GitHub
@@ -84,7 +93,9 @@ Content is transcribed from publicly available Miracle Electronics ASSIST docume
 [Button](https://miracle-electronics.com/wp-content/uploads/2025/10/SM-PDS-00130-ASSIST-Button-Product-Data-Sheet.pdf),
 [Local Indicator](https://miracle-electronics.com/wp-content/uploads/2025/10/SM-PDS-00131-ASSIST-Local-Indicator-Product-Data-Sheet.pdf),
 [System Indicator](https://miracle-electronics.com/wp-content/uploads/2025/10/SM-PDS-00132-ASSIST-System-Indicator-Product-Data-Sheet.pdf)).
-Verify all limits against current official documentation before installation or quoting.
+Every figure the app states is traceable to those documents — where the documentation gives only a hard limit
+(the maximum of 11 devices per bus port, 100 m backbone, 20 devices per controller), the app asserts that limit and nothing
+"recommended" on top of it. Verify all limits against current official documentation before installation or quoting.
 
-ASSIST™ and Miracle Electronics® are trademarks of their owner; Miracle Electronics product literature remains their
-copyright and is linked, not mirrored, here.
+Miracle Electronics product literature remains their copyright and is linked, not mirrored, here. No trademark
+claim is made: Miracle Electronics is the company name and ASSIST is its product range.
